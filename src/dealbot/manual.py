@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-import textwrap
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -162,96 +161,16 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
 
 
 # ------------------------------------------------------------------ graphics
-PALETTE = {"electronics": ((20, 33, 61), (252, 163, 17)), "home": ((38, 70, 83), (233, 196, 106))}
-DEFAULT_COLORS = ((45, 45, 45), (228, 87, 46))
-FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-
-
-def _font(path: str, size: int):
-    from PIL import ImageFont
-    try:
-        return ImageFont.truetype(path, size)
-    except OSError:
-        return ImageFont.load_default(size=size)
-
-
 def make_photo_card(deal: dict, photo, out_dir: Path = CARDS_DIR) -> Path:
-    """1080x1080 JPEG: AI illustration on top, deal panel below."""
-    from PIL import Image, ImageDraw, ImageOps
-
-    bg, accent = PALETTE.get(deal["category"].lower(), DEFAULT_COLORS)
-    img = Image.new("RGB", (1080, 1080), bg)
-    top = ImageOps.fit(photo, (1080, 640), method=Image.LANCZOS, centering=(0.5, 0.5))
-    img.paste(top, (0, 0))
-    d = ImageDraw.Draw(img)
-    # "Illustration" tag so the image is never mistaken for the real product
-    tag_font = _font(FONT_REG, 28)
-    tag_w = d.textlength("Illustration", font=tag_font)
-    d.rounded_rectangle([24, 24, 24 + tag_w + 36, 72], radius=12, fill=(0, 0, 0))
-    d.text((42, 32), "Illustration", font=tag_font, fill=(255, 255, 255))
-    d.rectangle([0, 640, 1080, 652], fill=accent)
-    head_font = _font(FONT_BOLD, 56)
-    d.text((64, 680), "DEAL ALERT", font=head_font, fill=accent)
-    cat_x = 64 + d.textlength("DEAL ALERT", font=head_font) + 28
-    d.text((cat_x, 696), deal["category"].upper(), font=_font(FONT_REG, 34), fill=(220, 220, 220))
-    title_font = _font(FONT_BOLD, 46)
-    y = 780
-    for line in textwrap.wrap(deal["title"], width=36)[:3]:
-        d.text((64, y), line, font=title_font, fill=(255, 255, 255))
-        y += 56
-    _discount_badge(d, deal, (1080 - 64, 680))
-    d.rounded_rectangle([64, 952, 384, 1032], radius=20, fill=accent)
-    d.text((92, 966), "Link in bio", font=_font(FONT_BOLD, 44), fill=bg)
-    d.text((412, 980), "#ad · Check Amazon for today's price", font=_font(FONT_REG, 28), fill=(200, 200, 200))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{deal['asin']}.jpg"
-    img.save(path, "JPEG", quality=90)
-    return path
-
-
-GREEN = (46, 204, 113)
-
-
-def _discount_badge(d, deal: dict, top_right: tuple[int, int], size: int = 56) -> None:
-    """Green 'NN% OFF' pill anchored at its top-right corner."""
-    pct = deal.get("percent_off")
-    if not pct:
-        return
-    font = _font(FONT_BOLD, size)
-    text = f"{pct}% OFF"
-    w = d.textlength(text, font=font)
-    x1, y0 = top_right
-    x0 = x1 - w - 48
-    d.rounded_rectangle([x0, y0, x1, y0 + size + 28], radius=18, fill=GREEN)
-    d.text((x0 + 24, y0 + 10), text, font=font, fill=(255, 255, 255))
+    """Instagram-style 1080x1350 graphic with the AI illustration filling the frame."""
+    from . import design
+    return design.save(deal, out_dir, photo)
 
 
 def make_card(deal: dict, out_dir: Path = CARDS_DIR) -> Path:
-    """1080x1080 JPEG 'Deal alert' graphic. No Amazon images or prices."""
-    from PIL import Image, ImageDraw
-
-    bg, accent = PALETTE.get(deal["category"].lower(), DEFAULT_COLORS)
-    img = Image.new("RGB", (1080, 1080), bg)
-    d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, 1080, 18], fill=accent)
-    d.rectangle([0, 1062, 1080, 1080], fill=accent)
-    d.text((80, 120), "DEAL ALERT", font=_font(FONT_BOLD, 110), fill=accent)
-    d.text((84, 260), deal["category"].upper(), font=_font(FONT_REG, 44), fill=(220, 220, 220))
-    _discount_badge(d, deal, (1000, 250), size=64)
-    title_font = _font(FONT_BOLD, 64)
-    lines = textwrap.wrap(deal["title"], width=24)[:5]
-    y = 380
-    for line in lines:
-        d.text((80, y), line, font=title_font, fill=(255, 255, 255))
-        y += 84
-    d.rounded_rectangle([80, 860, 470, 960], radius=24, fill=accent)
-    d.text((112, 880), "Link in bio", font=_font(FONT_BOLD, 56), fill=bg)
-    d.text((80, 990), "#ad · Check Amazon for today's price", font=_font(FONT_REG, 32), fill=(200, 200, 200))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{deal['asin']}.jpg"
-    img.save(path, "JPEG", quality=90)
-    return path
+    """Instagram-style 1080x1350 graphic on a colour gradient (no image)."""
+    from . import design
+    return design.save(deal, out_dir)
 
 
 def site_base_url(repo: str) -> str:

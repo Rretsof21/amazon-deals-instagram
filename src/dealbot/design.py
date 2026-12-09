@@ -1,0 +1,173 @@
+"""Instagram-style deal graphics, 1080x1350 (4:5 portrait, the largest feed size).
+
+Look: full-bleed image with a dark gradient for legibility, Poppins type,
+yellow eyebrow, white headline, green discount badge, white CTA pill.
+Fonts: Poppins (SIL Open Font License, see assets/fonts/OFL.txt).
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from .config import ROOT
+
+W, H = 1080, 1350
+FONTS = ROOT / "assets" / "fonts"
+WHITE = (255, 255, 255)
+INK = (17, 17, 17)
+YELLOW = (255, 209, 102)
+GREEN = (34, 197, 94)
+MUTED = (215, 215, 215)
+# Two-stop gradients for text-only cards, per category
+GRADIENTS = {
+    "home": ((255, 126, 95), (254, 180, 123)),
+    "electronics": ((71, 118, 230), (142, 84, 233)),
+}
+DEFAULT_GRADIENT = ((17, 153, 142), (56, 239, 125))
+MARGIN = 64
+
+
+def font(weight: str, size: int):
+    from PIL import ImageFont
+    try:
+        return ImageFont.truetype(str(FONTS / f"Poppins-{weight}.ttf"), size)
+    except OSError:
+        return ImageFont.load_default(size=size)
+
+
+def _wrap(draw, text: str, fnt, max_w: int) -> list[str]:
+    lines, cur = [], ""
+    for word in text.split():
+        trial = f"{cur} {word}".strip()
+        if draw.textlength(trial, font=fnt) <= max_w:
+            cur = trial
+        else:
+            if cur:
+                lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _fit_title(draw, text: str, max_w: int, max_lines: int = 3):
+    for size in (76, 68, 60, 54, 48):
+        fnt = font("Bold", size)
+        lines = _wrap(draw, text, fnt, max_w)
+        if len(lines) <= max_lines:
+            return fnt, lines, size
+    fnt = font("Bold", 48)
+    lines = _wrap(draw, text, fnt, max_w)[:max_lines]
+    lines[-1] = lines[-1].rstrip(",.;:") + "…"
+    return fnt, lines, 48
+
+
+def _spaced(draw, xy, text, fnt, fill, spacing=3):
+    x, y = xy
+    for ch in text:
+        draw.text((x, y), ch, font=fnt, fill=fill)
+        x += draw.textlength(ch, font=fnt) + spacing
+
+
+def _vertical_shade(img, start: float, max_alpha: int):
+    from PIL import Image
+    shade = Image.new("L", (1, H), 0)
+    top = int(H * start)
+    for y in range(top, H):
+        t = (y - top) / max(1, H - top)
+        shade.putpixel((0, y), int(max_alpha * (t ** 1.1)))
+    shade = shade.resize((W, H))
+    black = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    black.putalpha(shade)
+    img.alpha_composite(black)
+
+
+def _gradient(c1, c2):
+    from PIL import Image
+    base = Image.new("RGB", (W, H), c1)
+    top = Image.new("RGB", (W, H), c2)
+    base.paste(top, (0, 0), Image.linear_gradient("L").resize((W, H)))
+    return base.convert("RGBA")
+
+
+def _overlay(img, draw_fn):
+    """Draw semi-transparent shapes on their own layer, then blend them in."""
+    from PIL import Image, ImageDraw
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    draw_fn(ImageDraw.Draw(layer))
+    img.alpha_composite(layer)
+
+
+def _badge(img, pct: int):
+    from PIL import ImageDraw
+    r = 120
+    cx, cy = W - MARGIN - r, MARGIN + r
+    _overlay(img, lambda o: o.ellipse([cx - r + 4, cy - r + 8, cx + r + 4, cy + r + 8], fill=(0, 0, 0, 60)))
+    d = ImageDraw.Draw(img)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=GREEN + (255,))
+    big, small = font("ExtraBold", 84), font("SemiBold", 40)
+    t1, t2 = f"{pct}%", "OFF"
+    d.text((cx - d.textlength(t1, font=big) / 2, cy - 78), t1, font=big, fill=WHITE)
+    d.text((cx - d.textlength(t2, font=small) / 2, cy + 18), t2, font=small, fill=WHITE)
+
+
+def _pill(d, xy, text, fnt, fill, color, pad_x=34, pad_y=18):
+    x, y = xy
+    tw = d.textlength(text, font=fnt)
+    asc, desc = fnt.getmetrics()
+    h = asc + desc + pad_y * 2
+    d.rounded_rectangle([x, y, x + tw + pad_x * 2, y + h], radius=h // 2, fill=fill)
+    d.text((x + pad_x, y + pad_y), text, font=fnt, fill=color)
+    return h
+
+
+def _bottom_block(img, deal: dict, eyebrow_color=YELLOW):
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(img)
+    title_fnt, lines, size = _fit_title(d, deal["title"], W - 2 * MARGIN)
+    line_h = int(size * 1.18)
+    cta_h = 92
+    foot_y = H - MARGIN - 28
+    cta_y = foot_y - 26 - cta_h
+    title_y = cta_y - 40 - line_h * len(lines)
+    eyebrow_y = title_y - 58
+    cat = deal.get("category") or "Deal"
+    eyebrow = "TODAY'S DEAL" if cat.lower() == "deal" else f"TODAY'S DEAL  ·  {cat.upper()}"
+    _spaced(d, (MARGIN, eyebrow_y), eyebrow, font("SemiBold", 30), eyebrow_color)
+    y = title_y
+    for line in lines:
+        d.text((MARGIN, y), line, font=title_fnt, fill=WHITE)
+        y += line_h
+    _pill(d, (MARGIN, cta_y), "Shop now  ·  link in bio", font("Bold", 38), WHITE, INK, pad_x=40, pad_y=20)
+    d.text((MARGIN, foot_y), "#ad  ·  Prices change often, check Amazon for today's price",
+           font=font("Medium", 24), fill=MUTED)
+
+
+def render(deal: dict, photo=None):
+    """Returns an RGB 1080x1350 image. With `photo`, it fills the frame behind the text."""
+    from PIL import Image, ImageDraw, ImageOps
+    if photo is not None:
+        img = ImageOps.fit(photo.convert("RGB"), (W, H), method=Image.LANCZOS,
+                           centering=(0.5, 0.35)).convert("RGBA")
+        _vertical_shade(img, start=0.38, max_alpha=235)
+        _overlay(img, lambda o: _pill(o, (MARGIN - 8, MARGIN), "AI illustration", font("Medium", 24),
+                                      (0, 0, 0, 140), WHITE, pad_x=20, pad_y=10))
+    else:
+        c1, c2 = GRADIENTS.get((deal.get("category") or "").lower(), DEFAULT_GRADIENT)
+        img = _gradient(c1, c2)
+
+        def circles(o):  # soft decorative circles
+            o.ellipse([W - 520, -200, W + 200, 520], fill=(255, 255, 255, 40))
+            o.ellipse([-260, 420, 380, 1060], fill=(255, 255, 255, 28))
+        _overlay(img, circles)
+        _vertical_shade(img, start=0.5, max_alpha=120)
+    if deal.get("percent_off"):
+        _badge(img, int(deal["percent_off"]))
+    _bottom_block(img, deal, YELLOW if photo is not None else WHITE)
+    return img.convert("RGB")
+
+
+def save(deal: dict, out_dir: Path, photo=None) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{deal['asin']}.jpg"
+    render(deal, photo).save(path, "JPEG", quality=92, optimize=True)
+    return path

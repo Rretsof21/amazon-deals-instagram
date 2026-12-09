@@ -308,7 +308,7 @@ def test_make_card(tmp_path):
     path = manual.make_card({"asin": "mabc", "title": "A very long product name " * 4, "category": "Electronics"},
                             tmp_path)
     with Image.open(path) as im:
-        assert im.format == "JPEG" and im.size == (1080, 1080)
+        assert im.format == "JPEG" and im.size == (1080, 1350)
 
 
 def test_manual_full_flow(cfg, state, tmp_path, monkeypatch):
@@ -420,10 +420,10 @@ def test_ai_illustration_card(cfg, state, tmp_path, monkeypatch):
     gh.issues[1].update(state="closed", state_reason="completed")
     cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
     assert len(state["queue"]) == 2 and len(list(tmp_path.glob("*.jpg"))) == 2
-    assert "no logos" in prompts[0] and "unbranded Ninja Air Fryer" in prompts[0]
+    assert "no text" in prompts[0].lower() and "unbranded Air Fryer" in prompts[0] and "Ninja" not in prompts[0]
     assert "Illustration failed" in gh.comments[-1][1]
     with Image.open(tmp_path / f"{state['queue'][0]['asin']}.jpg") as im:
-        assert im.size == (1080, 1080) and im.getpixel((540, 300))[0] > 150  # photo on top
+        assert im.size == (1080, 1350) and im.getpixel((300, 400))[0] > 150  # photo fills the frame
 
 
 def test_cloudflare_request(monkeypatch):

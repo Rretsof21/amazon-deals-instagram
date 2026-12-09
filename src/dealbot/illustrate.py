@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import io
 import os
+import re
 
 import requests
 
@@ -28,11 +29,28 @@ def configured() -> bool:
                 os.environ.get("CLOUDFLARE_API_TOKEN", "").strip())
 
 
+KNOWN_BRANDS = {"amazon", "apple", "samsung", "sony", "jbl", "bose", "ninja", "keurig", "dyson", "shark",
+                "anker", "instant", "cuisinart", "kitchenaid", "lg", "beats", "google", "echo", "fire", "kindle",
+                "ring", "blink", "roku", "philips", "oral-b", "lenovo", "hp", "dell", "logitech", "nespresso"}
+
+
+def generic_subject(title: str) -> str:
+    """Strip brand names and model numbers so the AI draws a generic item, not a logo."""
+    words = re.sub(r"[,(].*$", "", title).split()  # keep the part before the first comma/bracket
+    if len(words) > 2:
+        words = words[1:]  # first word of a product title is almost always the brand
+    keep = [w for w in words
+            if w.lower().strip(".-") not in KNOWN_BRANDS and not re.search(r"\d", w)]
+    return " ".join(keep[:8]) or title
+
+
 def build_prompt(title: str, category: str) -> str:
-    scene = SCENES.get(category.lower(), "in a bright, clean home setting")
-    return (f"Lifestyle product photo of a generic, unbranded {title}, {scene}. "
-            "Soft natural light, shallow depth of field, appealing and realistic. "
-            "No text, no words, no logos, no brand names, no packaging, no people.")
+    scene = SCENES.get(category.lower(), "in a bright, stylish home setting")
+    return (f"Professional lifestyle product photography of a generic, unbranded {generic_subject(title)}, "
+            f"{scene}. Product in the upper half of the frame with calm, uncluttered space below. "
+            "Warm natural light, soft shadows, shallow depth of field, modern aesthetic, "
+            "Instagram advertising style, vibrant but natural colors. "
+            "Absolutely no text, letters, words, logos, labels or brand marks anywhere. No people.")
 
 
 def generate(title: str, category: str, session: requests.Session | None = None):
