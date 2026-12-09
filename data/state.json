@@ -1,6 +1,7 @@
 {
   "history": {
-    "m67920c3981": "2026-12-09T19:23:46.832639+00:00"
+    "m67920c3981": "2026-12-09T19:23:46.832639+00:00",
+    "m7a7c1a72a4": "2026-12-09T20:09:59.493274+00:00"
   },
   "pending": null,
   "posted": [
@@ -16,19 +17,23 @@
       "source": "manual",
       "title": "Today's Amazon find",
       "url": "https://link.amazon/B07MkvQDq"
-    }
-  ],
-  "queue": [
+    },
     {
       "asin": "m7a7c1a72a4",
+      "caption": "#ad 40% OFF: Euphro 10.1'' Digital Picture Frame with 32GB Storage, Digital Photo Frame with Touch Screen\n\n40% off on Amazon as of Dec 9, 2026 2:09 PM CST. Tap the link in our bio to see today's price.\n\nDiscounts can end at any time, so check Amazon for the current price.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#amazondeals #deals #sale #amazonfinds",
       "category": "Deal",
       "found_at": "2026-12-09T20:06:41.611768+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m7a7c1a72a4.jpg",
+      "media_id": "17995262214115197",
       "percent_off": 40,
+      "permalink": "https://www.instagram.com/p/DgvZ6K3jhcD/",
+      "posted_at": "2026-12-09T20:09:59.493274+00:00",
       "source": "manual",
       "title": "Euphro 10.1'' Digital Picture Frame with 32GB Storage, Digital Photo Frame with Touch Screen",
       "url": "https://link.amazon/B0hwCppnB"
-    },
+    }
+  ],
+  "queue": [
     {
       "asin": "m6b1270ccf6",
       "category": "Deal",
