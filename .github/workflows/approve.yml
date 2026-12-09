@@ -34,7 +34,7 @@ jobs:
       - name: Save state
         id: save
         if: always()
-        run: ./scripts/commit-state.sh "Queue deals from #${{ github.event.issue.number }}"
+        run: ./scripts/commit-state.sh "Queue deals from issue ${{ github.event.issue.number }}"
 
   site:
     needs: approve
