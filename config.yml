@@ -12,6 +12,10 @@ manual_max_age_hours: 72
 
 marketplace: www.amazon.com
 timezone: America/Chicago
+# Your Instagram username (linked from the morning checklist).
+instagram_handle: clicksnagsave
+# Local hour (in the timezone above) when the morning checklist issue opens.
+morning_hour: 7
 
 # Deals must be at least this % off.
 min_saving_percent: 30

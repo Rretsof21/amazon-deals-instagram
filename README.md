@@ -19,7 +19,10 @@ name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in
 
 ### Manual mode routine
 
-1. Each morning an issue appears: **"Deals for … : paste your links"**.
+1. At **7 AM Central** every day an issue appears: **"☀️ Deals for … : your morning checklist"**.
+   It @mentions you, so the GitHub mobile app sends a push notification (turn on notifications for
+   this repo: Watch → All Activity, or at least Issues). The issue has every step and link you need:
+   Amazon deals, the template, what is already queued, recent posts, and your bio page.
 2. Find deals on [Amazon Today's Deals](https://www.amazon.com/deals). On each product page, use the
    **SiteStripe** bar at the top (Get Link → Text) to copy your affiliate link.
 3. Easiest: in the Amazon app tap **Share → Copy** on a product and paste it into a comment on the
@@ -30,9 +33,10 @@ name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in
    Amazon only allows prices that come from its API.
 4. Close the issue (Close as completed). Each deal gets a "Deal alert" graphic and posts at the next slot.
 
-Manual posts can't show the price, the % off, or Amazon's product photos, because Amazon only allows
+Manual posts can't show dollar prices or Amazon's product photos, because Amazon only allows
 those when they come from its API. Captions point people to Amazon for today's price instead.
-If an issue is still open the next morning, no new one is opened; keep adding to it.
+If you forget to close an issue, the next morning its links are queued automatically and it is
+closed, then a fresh checklist opens. Change the hour with `morning_hour` in `config.yml`.
 
 ## Daily routine in API mode (about 1 minute)
 

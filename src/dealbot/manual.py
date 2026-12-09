@@ -23,25 +23,68 @@ DEFAULT_TITLE = "Today's Amazon find"
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 
 
-def render_manual_issue(max_deals: int, categories: list[str]) -> str:
+def render_manual_issue(max_deals: int, categories: list[str], *, owner: str = "", repo: str = "",
+                        instagram: str = "", queue: list | None = None, recent_posts: list | None = None,
+                        stale_discount_posts: list | None = None, slots: list | None = None,
+                        tz_label: str = "") -> str:
+    """The 7 AM morning checklist: everything needed for the day, with links."""
+    queue, recent_posts, stale = queue or [], recent_posts or [], stale_discount_posts or []
     cats = " or ".join(categories)
-    return "\n".join([
-        f"Paste up to {max_deals} deals below, **one per line**, then **close this issue** (Close as completed).",
-        "You can edit this issue or add a comment. Closing as *not planned* posts nothing.",
+    site = site_base_url(repo) if repo else ""
+    out = []
+    if owner:
+        out += [f"Good morning @{owner}! Here's today's 5-minute deal routine.", ""]
+    out += [
+        "## Today's steps",
         "",
-        "One line per deal: `link | description | % off | category`",
-        f"Everything after the link is optional and can be in any order. Category: {cats}.",
+        f"1. **Find up to {max_deals} deals** on [Amazon Today's Deals](https://www.amazon.com/deals) "
+        "(or the **Deals** tab in the Amazon app). Electronics and Home do best.",
+        "2. **Copy each link**: in the app tap **Share → Copy**; on a computer use the **SiteStripe** bar "
+        "(Get Link → Text). Your tracking tag is included automatically.",
+        "3. **Paste them as a comment below**, one per line, filling in the description and % off:",
+        "",
+        "```",
+        *[f"LINK | product description | 30% | {categories[k % len(categories)]}" for k in range(max_deals)],
+        "```",
+        f"   Everything after the link is optional and in any order. Category: {cats}. "
+        "No dollar prices (Amazon only allows prices from its API).",
+        "4. **Close this issue** (Close as completed). A bot comment confirms what was queued, "
+        "and the graphics appear in the "
+        + (f"[cards folder](https://github.com/{repo}/tree/main/docs/cards)." if repo else "cards folder."),
+        "",
         f"Example: `{EXAMPLE_LINK} | Ninja 4-Quart Air Fryer, crisps with little oil | 35% | Home`",
-        "A bare amazon.com link or Amazon app share text also works (the name is read from it).",
         "",
-        "On a computer, the **SiteStripe** bar at the top of a product page (Get Link → Text) works too.",
+        "## Status",
         "",
-        "",
-        "### Your deals",
-        "",
-        "",
-        "<!-- dealbot-manual -->",
-    ])
+    ]
+    if slots:
+        out.append(f"- **Posting times:** {', '.join(slots)} {tz_label}. One queued deal per slot.")
+    if queue:
+        out.append(f"- **Already queued:** {len(queue)} deal(s): "
+                   + "; ".join(d["title"][:40] for d in queue[:6]))
+    else:
+        out.append("- **Queue is empty**, so nothing posts today until you add deals.")
+    if recent_posts:
+        out.append("- **Posted in the last 24h:** " + ", ".join(
+            f"[{p['title'][:30]}]({p['permalink']})" if p.get("permalink") else p["title"][:30]
+            for p in recent_posts))
+    if stale:
+        out += ["- **Check these older posts**: they mention a % off. If the deal has ended, archive the "
+                "post in Instagram (Amazon requires removing expired promotions): " + ", ".join(
+                    f"[{p['title'][:30]}]({p['permalink']})" for p in stale if p.get("permalink"))]
+    links = []
+    if instagram:
+        links.append(f"[Instagram @{instagram}](https://www.instagram.com/{instagram}/)")
+    if site:
+        links.append(f"[Link-in-bio page]({site})")
+    if repo:
+        links += [f"[Workflow runs](https://github.com/{repo}/actions)",
+                  f"[Settings / secrets](https://github.com/{repo}/settings/secrets/actions)"]
+    if links:
+        out += ["", "**Links:** " + " · ".join(links)]
+    out += ["", "_Closing as *not planned* posts nothing. If this issue is still open tomorrow morning, any "
+            "links in it are queued automatically and a fresh checklist opens._", "", "<!-- dealbot-manual -->"]
+    return "\n".join(out)
 
 
 def _is_amazon(url: str) -> bool:
@@ -114,6 +157,8 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
             if url == EXAMPLE_LINK or url in seen:
                 continue
             before, after = line[:m.start()], line[m.end():]
+            if before.endswith("]("):  # a link in the checklist text itself, not a pasted deal
+                continue
             name, cat = "", ""
             pct = None
             if "|" in after:

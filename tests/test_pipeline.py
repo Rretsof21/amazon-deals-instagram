@@ -317,18 +317,24 @@ def test_manual_full_flow(cfg, state, tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "image_ready", lambda url: True)
     gh = FakeGitHub()
     cli.cmd_find_manual(cfg, state, gh, NOW, log=lambda *_: None)
-    assert state["pending"]["manual"] and gh.issues[1]["title"].endswith("paste your links")
-    # second morning: issue still open, so no new issue
-    cli.cmd_find_manual(cfg, state, gh, NOW + timedelta(days=1), log=lambda *_: None)
-    assert len(gh.issues) == 1
-
+    assert state["pending"]["manual"] and gh.issues[1]["title"].endswith("your morning checklist")
+    body = gh.issues[1]["body"]
+    assert "@Rretsof21" in body and "instagram.com/clicksnagsave" in body
+    assert "rretsof21.github.io/amazon-deals-instagram" in body and "<!-- dealbot-manual -->" in body
+    # next morning: issue was left open with a link in it, so the link carries over
     gh.issues[1]["body"] += "\nhttps://amzn.to/AAA111 | Air Fryer | Home\n"
-    gh.user_comments[1] = [
+    cli.cmd_find_manual(cfg, state, gh, NOW + timedelta(days=1), log=lambda *_: None)
+    assert gh.issues[1]["state"] == "closed" and gh.issues[2]["state"] == "open"
+    assert state["pending"]["issue_number"] == 2
+    assert [d["title"] for d in state["queue"]] == ["Air Fryer"]
+    assert "Air Fryer" in gh.issues[2]["body"]  # shown under queued deals
+
+    gh.user_comments[2] = [
         {"body": "https://amzn.to/BBB222 | Earbuds | Electronics", "author_association": "OWNER"},
         {"body": "https://amzn.to/SPAM | Spam | Home", "author_association": "NONE"},
     ]
-    gh.issues[1].update(state="closed", state_reason="completed")
-    cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
+    gh.issues[2].update(state="closed", state_reason="completed")
+    cli.cmd_approve(cfg, state, gh, 2, NOW + timedelta(days=1), log=lambda *_: None)
     assert [d["title"] for d in state["queue"]] == ["Air Fryer", "Earbuds"]
     assert state["queue"][0]["image_url"].startswith(
         "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m")
@@ -476,3 +482,14 @@ def test_description_and_discount(cfg):
     assert "150%" in problems[0]
     cap = build_manual_caption(deals[0], ["#deals"], NOW, cfg.timezone)
     assert cap.startswith("#ad 35% OFF: Ninja") and "as of Dec 9, 2026 9:10 AM CST" in cap and "$" not in cap
+
+
+def test_morning_guard_handles_daylight_saving(cfg, state):
+    from datetime import datetime as dt, timezone as tzu
+    winter_12, winter_13 = dt(2026, 12, 10, 12, tzinfo=tzu.utc), dt(2026, 12, 10, 13, tzinfo=tzu.utc)
+    summer_12, summer_13 = dt(2026, 7, 10, 12, tzinfo=tzu.utc), dt(2026, 7, 10, 13, tzinfo=tzu.utc)
+    assert not cli.morning_due(cfg, state, winter_12)  # 6 AM CST
+    assert cli.morning_due(cfg, state, winter_13)       # 7 AM CST
+    assert cli.morning_due(cfg, state, summer_12)       # 7 AM CDT
+    state["pending"] = {"issue_number": 1, "created_at": summer_12.isoformat(), "manual": True}
+    assert not cli.morning_due(cfg, state, summer_13)   # 8 AM CDT, already opened today

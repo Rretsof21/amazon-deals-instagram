@@ -67,25 +67,49 @@ def due_slot(cfg: Config, state: dict, now: datetime) -> str | None:
 
 
 # ---------------------------------------------------------------- find
+def morning_due(cfg: Config, state: dict, now: datetime) -> bool:
+    """Scheduled runs fire at two UTC times to cover daylight saving; only one should act.
+
+    Due when it is morning_hour or up to 3 hours later locally (GitHub crons can run late)
+    and no issue has been opened yet today.
+    """
+    tz = ZoneInfo(cfg.timezone)
+    local = now.astimezone(tz)
+    if not cfg.morning_hour <= local.hour < cfg.morning_hour + 3:
+        return False
+    pending = state.get("pending")
+    if pending and pending.get("created_at"):
+        if datetime.fromisoformat(pending["created_at"]).astimezone(tz).date() == local.date():
+            return False
+    return True
+
+
 def cmd_find_manual(cfg: Config, state: dict, gh, now: datetime, log=print) -> None:
-    """Open an issue for pasting links, unless one is already open."""
+    """Open the morning checklist issue. Links left in yesterday's open issue are queued first."""
     prune(state, now)
     pending = state.get("pending")
-    if pending and pending.get("manual"):
+    if pending:
+        number = pending["issue_number"]
         try:
-            if gh.get_issue(pending["issue_number"]).get("state") == "open":
-                log(f"Issue #{pending['issue_number']} is still open for links; not opening another.")
-                return
+            issue = gh.get_issue(number)
+            if issue.get("state") == "open":
+                queued = _queue_manual(cfg, state, gh, issue, number, now, log) if pending.get("manual") else 0
+                gh.comment(number, f"Carried over to today's checklist ({queued} deal(s) queued from here).")
+                gh.close_not_planned(number)
         except Exception as exc:
-            log(f"Could not check issue #{pending['issue_number']}: {exc}")
-    elif pending:
-        try:
-            gh.close_not_planned(pending["issue_number"])
-        except Exception as exc:
-            log(f"Could not close old issue: {exc}")
+            log(f"Could not wrap up issue #{number}: {exc}")
+        state["pending"] = None
     local = now.astimezone(ZoneInfo(cfg.timezone))
-    title = f"Deals for {local.strftime('%a %b %-d')}: paste your links"
-    body = manual.render_manual_issue(len(cfg.post_slots), [c.name for c in cfg.categories])
+    title = f"☀️ Deals for {local.strftime('%a %b %-d')}: your morning checklist"
+    cutoff = now - timedelta(hours=24)
+    recent = [p for p in state["posted"] if datetime.fromisoformat(p["posted_at"]) >= cutoff]
+    stale = [p for p in state["posted"] if p.get("percent_off")
+             and now - timedelta(days=7) <= datetime.fromisoformat(p["posted_at"]) < now - timedelta(days=2)]
+    owner = gh.repo.split("/")[0]
+    body = manual.render_manual_issue(
+        len(cfg.post_slots), [c.name for c in cfg.categories], owner=owner, repo=gh.repo,
+        instagram=cfg.instagram_handle, queue=state["queue"], recent_posts=recent,
+        stale_discount_posts=stale, slots=cfg.post_slots, tz_label=local.strftime("%Z"))
     number = gh.create_issue(title, body)
     state["pending"] = {"issue_number": number, "created_at": now.isoformat(), "manual": True, "deals": []}
     log(f"Opened link issue #{number}")
@@ -143,36 +167,7 @@ def cmd_approve(cfg: Config, state: dict, gh, issue_number: int, now: datetime, 
         log("Closed as not planned; nothing queued.")
         return
     if pending.get("manual"):
-        texts = [issue.get("body", "")] + [c["body"] for c in gh.list_comments(issue_number)
-                                           if c.get("author_association") in manual.TRUSTED]
-        partner = os.environ.get("AMAZON_PARTNER_TAG", "").strip() or None
-        picks, problems = manual.parse_manual_lines(
-            texts, [c.name for c in cfg.categories], partner, limit=len(cfg.post_slots) * 3)
-        queued = {d["asin"] for d in state["queue"]}
-        picks = [d for d in picks if d["asin"] not in queued]
-        use_ai = illustrate.configured()
-        for d in picks:
-            made = False
-            if use_ai and d["title"] != manual.DEFAULT_TITLE:
-                try:
-                    manual.make_photo_card(d, illustrate.generate(d["title"], d["category"]))
-                    made = True
-                except Exception as exc:
-                    problems.append(f"Illustration failed for '{d['title'][:40]}', used a text graphic: {exc}")
-            if not made:
-                manual.make_card(d)
-            d["image_url"] = manual.card_url(gh.repo, d["asin"])
-            d["found_at"] = now.isoformat()
-        state["queue"].extend(picks)
-        notes = "".join(f"\n- {p}" for p in problems)
-        if picks:
-            slots = ", ".join(cfg.post_slots)
-            gh.comment(issue_number, f"Queued {len(picks)} deal(s). One posts at each slot ({slots}, "
-                                     f"{cfg.timezone}) until the queue is empty.{notes}")
-        else:
-            gh.comment(issue_number, "No links found, so nothing was queued. Use one line per deal: "
-                                     f"`link | product name | category`.{notes}")
-        log(f"Queued {len(picks)} manual deals from issue #{issue_number}")
+        _queue_manual(cfg, state, gh, issue, issue_number, now, log)
         return
     checked = parse_checked(issue.get("body", ""))
     by_asin = {d["asin"]: d for d in pending["deals"]}
@@ -186,6 +181,41 @@ def cmd_approve(cfg: Config, state: dict, gh, issue_number: int, now: datetime, 
     else:
         gh.comment(issue_number, "No boxes were ticked, so nothing was queued.")
     log(f"Queued {len(picks)} deals from issue #{issue_number}")
+
+
+def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, now: datetime, log) -> int:
+    """Queue the links pasted in a manual issue (body + trusted comments). Returns how many."""
+    texts = [issue.get("body", "")] + [c["body"] for c in gh.list_comments(issue_number)
+                                       if c.get("author_association") in manual.TRUSTED]
+    partner = os.environ.get("AMAZON_PARTNER_TAG", "").strip() or None
+    picks, problems = manual.parse_manual_lines(
+        texts, [c.name for c in cfg.categories], partner, limit=len(cfg.post_slots) * 3)
+    queued = {d["asin"] for d in state["queue"]}
+    picks = [d for d in picks if d["asin"] not in queued]
+    use_ai = illustrate.configured()
+    for d in picks:
+        made = False
+        if use_ai and d["title"] != manual.DEFAULT_TITLE:
+            try:
+                manual.make_photo_card(d, illustrate.generate(d["title"], d["category"]))
+                made = True
+            except Exception as exc:
+                problems.append(f"Illustration failed for '{d['title'][:40]}', used a text graphic: {exc}")
+        if not made:
+            manual.make_card(d)
+        d["image_url"] = manual.card_url(gh.repo, d["asin"])
+        d["found_at"] = now.isoformat()
+    state["queue"].extend(picks)
+    notes = "".join(f"\n- {p}" for p in problems)
+    if picks:
+        slots = ", ".join(cfg.post_slots)
+        gh.comment(issue_number, f"Queued {len(picks)} deal(s). One posts at each slot ({slots}, "
+                                 f"{cfg.timezone}) until the queue is empty.{notes}")
+    else:
+        gh.comment(issue_number, "No links found, so nothing was queued. Use one line per deal: "
+                                 f"`link | product name | category`.{notes}")
+    log(f"Queued {len(picks)} manual deals from issue #{issue_number}")
+    return len(picks)
 
 
 # ---------------------------------------------------------------- publish
@@ -272,7 +302,9 @@ def _record_post(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: s
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="dealbot")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("find")
+    fp = sub.add_parser("find")
+    fp.add_argument("--morning-only", action="store_true",
+                    help="exit unless it is the 7 o'clock hour locally (handles daylight saving)")
     ap = sub.add_parser("approve")
     ap.add_argument("--issue", type=int, required=True)
     pp = sub.add_parser("publish")
@@ -303,6 +335,9 @@ def main(argv: list[str] | None = None) -> None:
     now = now_utc()
     try:
         if args.cmd == "find":
+            if args.morning_only and not morning_due(cfg, state, now):
+                print("Not morning yet in local time, or today's checklist is already open; skipping.")
+                return
             print(f"Deal source: {cfg.deal_source}")
             if cfg.deal_source == "manual":
                 cmd_find_manual(cfg, state, GitHub(), now)

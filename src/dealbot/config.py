@@ -35,6 +35,8 @@ class Config:
     auto_publish: bool
     categories: list[Category]
     hashtags: list[str]
+    instagram_handle: str = ""
+    morning_hour: int = 7
 
 
 def _env_bool(name: str) -> bool | None:
@@ -68,6 +70,8 @@ def load_config(path: Path | None = None) -> Config:
         auto_publish=auto if auto is not None else bool(raw.get("auto_publish", False)),
         categories=[Category(**c) for c in raw["categories"]],
         hashtags=list(raw.get("hashtags", [])),
+        instagram_handle=str(raw.get("instagram_handle", "") or "").lstrip("@"),
+        morning_hour=int(raw.get("morning_hour", 7)),
     )
 
 
