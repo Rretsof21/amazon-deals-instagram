@@ -449,3 +449,15 @@ def test_cloudflare_request(monkeypatch):
     url, headers, body = calls[0]
     assert url.endswith("/accounts/acct/ai/run/@cf/black-forest-labs/flux-1-schnell")
     assert headers["Authorization"] == "Bearer tok" and body["steps"] == 6
+
+
+def test_name_from_full_amazon_url():
+    text = ("https://www.amazon.com/JBL-Clip-Ultra-Portable-Waterproof-Integrated/dp/B0CTNX1VK2?pd_rd_w=QhZ73\n\n"
+            "https://www.amazon.com/Amazon-Echo-Show-8-Vibrant-HD-8.7-display-Graphite-Amazon/dp/B0DC8ZMR1P?th=1&tag=rretsof21-20\n"
+            "https://www.amazon.com/dp/B0CCT4LY39?tag=rretsof21-20")
+    deals, problems = manual.parse_manual_lines([text], ["Electronics", "Home"], "rretsof21-20", limit=9)
+    assert problems == []
+    assert [d["title"] for d in deals] == ["JBL Clip Ultra Portable Waterproof Integrated",
+                                           "Amazon Echo Show 8 Vibrant HD 8.7 display Graphite Amazon",
+                                           manual.DEFAULT_TITLE]
+    assert "tag=rretsof21-20" in deals[0]["url"]

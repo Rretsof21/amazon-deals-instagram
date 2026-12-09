@@ -80,6 +80,15 @@ def clean_name(text: str) -> str:
     return " ".join(text.split())[:120]
 
 
+def name_from_url(url: str) -> str:
+    """amazon.com/JBL-Clip-Ultra-Portable-Waterproof/dp/B0CT... -> 'JBL Clip Ultra Portable Waterproof'."""
+    m = re.search(r"amazon\.[a-z.]+/([^/?#]+)/(?:dp|gp/product)/[A-Z0-9]{10}", url)
+    if not m or m.group(1).lower() in ("dp", "gp", "-"):
+        return ""
+    words = [w for w in re.split(r"[-_+]+", m.group(1)) if w]
+    return " ".join(words)[:120]
+
+
 def _usable_context(line: str) -> bool:
     line = line.strip()
     return bool(line) and not URL_RE.search(line) and not line.startswith(("#", "<!--", "`", "Format:")) \
@@ -120,6 +129,8 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
                         break
                     if URL_RE.search(lines[j]):
                         break
+            if not name:
+                name = name_from_url(url)
             seen.add(url)
             if not _is_amazon(url):
                 problems.append(f"Not an Amazon link: {url}")
