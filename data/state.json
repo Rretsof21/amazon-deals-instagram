@@ -1,17 +1,24 @@
 {
-  "history": {},
+  "history": {
+    "m67920c3981": "2026-12-09T19:23:46.832639+00:00"
+  },
   "pending": null,
-  "posted": [],
-  "queue": [
+  "posted": [
     {
       "asin": "m67920c3981",
+      "caption": "#ad Deal alert: Today's Amazon find\n\nMarked down on Amazon right now. Tap the link in our bio to see today's price.\n\nDeals change fast, so check Amazon for the current price.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#amazondeals #deals #sale #amazonfinds",
       "category": "Deal",
       "found_at": "2026-12-09T19:01:51.878579+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m67920c3981.jpg",
+      "media_id": "17943068664406415",
+      "permalink": "https://www.instagram.com/p/DgvUntzl9Jf/",
+      "posted_at": "2026-12-09T19:23:46.832639+00:00",
       "source": "manual",
       "title": "Today's Amazon find",
       "url": "https://link.amazon/B07MkvQDq"
-    },
+    }
+  ],
+  "queue": [
     {
       "asin": "m29bec6939e",
       "category": "Deal",
@@ -31,5 +38,9 @@
       "url": "https://link.amazon/B0973BHPv"
     }
   ],
-  "slots_done": {}
+  "slots_done": {
+    "2026-12-09": [
+      "13:00"
+    ]
+  }
 }
