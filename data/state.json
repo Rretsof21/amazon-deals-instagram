@@ -2,12 +2,7 @@
   "history": {
     "m67920c3981": "2026-12-09T19:23:46.832639+00:00"
   },
-  "pending": {
-    "created_at": "2026-12-09T20:02:07.905057+00:00",
-    "deals": [],
-    "issue_number": 3,
-    "manual": true
-  },
+  "pending": null,
   "posted": [
     {
       "asin": "m67920c3981",
@@ -68,6 +63,36 @@
       "source": "manual",
       "title": "Euphro Digital Picture Storage 1280x800",
       "url": "https://www.amazon.com/Euphro-Digital-Picture-Storage-1280x800/dp/B0CCT4LY39?pf_rd_p=7f0b48a6-1564-49a7-88b6-1a405700f4a4&pf_rd_r=MS78DVGTGJSVYB8KDHRB&sr=1-7-a7a21ab0-dbce-468c-a56a-b7d57ef003ea&th=1&linkCode=ll2&tag=rretsof21-20&linkId=354c98a634da5215660722959f2074b3&language=en_US&gaOptInStatus=true&ref_=as_li_ss_tl"
+    },
+    {
+      "asin": "m7a7c1a72a4",
+      "category": "Deal",
+      "found_at": "2026-12-09T20:06:41.611768+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m7a7c1a72a4.jpg",
+      "percent_off": 40,
+      "source": "manual",
+      "title": "Euphro 10.1'' Digital Picture Frame with 32GB Storage, Digital Photo Frame with Touch Screen",
+      "url": "https://link.amazon/B0hwCppnB"
+    },
+    {
+      "asin": "m6b1270ccf6",
+      "category": "Deal",
+      "found_at": "2026-12-09T20:06:41.611768+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m6b1270ccf6.jpg",
+      "percent_off": 50,
+      "source": "manual",
+      "title": "JBL Tune 730BT (2026): Wireless Over-Ear Headphones Bluetooth\u00ae 6.0 (Black)",
+      "url": "https://link.amazon/B0aJBPTuK"
+    },
+    {
+      "asin": "m44893985e1",
+      "category": "Deal",
+      "found_at": "2026-12-09T20:06:41.611768+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m44893985e1.jpg",
+      "percent_off": 59,
+      "source": "manual",
+      "title": "Amazon Echo Spot, Smart alarm clock, Designed for Alexa+, Black",
+      "url": "https://link.amazon/B0b7yUnCA"
     }
   ],
   "slots_done": {
