@@ -64,3 +64,21 @@ or **Participating and @mentions** plus Issues). Failed runs email you automatic
 ## Optional: go fully automatic
 
 Add a repository **variable** `AUTO_PUBLISH` = `true`.
+
+## Optional: AI illustrations for manual posts (free)
+
+Until the Amazon API is on, manual posts can show an AI-generated scene of the product
+(labelled "Illustration") instead of a text-only graphic. Uses Cloudflare Workers AI's free
+daily allowance (10,000 Neurons/day; each image is about 60).
+
+1. Sign up free at **https://dash.cloudflare.com/sign-up**.
+2. Copy your **Account ID**: Dashboard → **Workers & Pages** (or any domain overview), right side
+   under "Account details" → Account ID.
+3. Create a token: **https://dash.cloudflare.com/profile/api-tokens** → **Create Token** →
+   **Workers AI** template (or Custom token with permission *Account → Workers AI → Read*) →
+   Continue → Create. Copy the token.
+4. Add repository **secrets** `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
+5. Run **Actions → Check setup**. The last step should say "Cloudflare illustration OK".
+
+If the secrets are missing or Cloudflare fails, posts fall back to the text graphic and the
+issue comment says so.

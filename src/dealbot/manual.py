@@ -153,6 +153,39 @@ def _font(path: str, size: int):
         return ImageFont.load_default(size=size)
 
 
+def make_photo_card(deal: dict, photo, out_dir: Path = CARDS_DIR) -> Path:
+    """1080x1080 JPEG: AI illustration on top, deal panel below."""
+    from PIL import Image, ImageDraw, ImageOps
+
+    bg, accent = PALETTE.get(deal["category"].lower(), DEFAULT_COLORS)
+    img = Image.new("RGB", (1080, 1080), bg)
+    top = ImageOps.fit(photo, (1080, 640), method=Image.LANCZOS, centering=(0.5, 0.5))
+    img.paste(top, (0, 0))
+    d = ImageDraw.Draw(img)
+    # "Illustration" tag so the image is never mistaken for the real product
+    tag_font = _font(FONT_REG, 28)
+    tag_w = d.textlength("Illustration", font=tag_font)
+    d.rounded_rectangle([24, 24, 24 + tag_w + 36, 72], radius=12, fill=(0, 0, 0))
+    d.text((42, 32), "Illustration", font=tag_font, fill=(255, 255, 255))
+    d.rectangle([0, 640, 1080, 652], fill=accent)
+    head_font = _font(FONT_BOLD, 56)
+    d.text((64, 680), "DEAL ALERT", font=head_font, fill=accent)
+    cat_x = 64 + d.textlength("DEAL ALERT", font=head_font) + 28
+    d.text((cat_x, 696), deal["category"].upper(), font=_font(FONT_REG, 34), fill=(220, 220, 220))
+    title_font = _font(FONT_BOLD, 46)
+    y = 764
+    for line in textwrap.wrap(deal["title"], width=36)[:3]:
+        d.text((64, y), line, font=title_font, fill=(255, 255, 255))
+        y += 58
+    d.rounded_rectangle([64, 952, 384, 1032], radius=20, fill=accent)
+    d.text((92, 966), "Link in bio", font=_font(FONT_BOLD, 44), fill=bg)
+    d.text((412, 980), "#ad · Check Amazon for today's price", font=_font(FONT_REG, 28), fill=(200, 200, 200))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{deal['asin']}.jpg"
+    img.save(path, "JPEG", quality=90)
+    return path
+
+
 def make_card(deal: dict, out_dir: Path = CARDS_DIR) -> Path:
     """1080x1080 JPEG 'Deal alert' graphic. No Amazon images or prices."""
     from PIL import Image, ImageDraw

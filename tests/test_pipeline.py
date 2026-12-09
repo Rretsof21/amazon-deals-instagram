@@ -398,3 +398,54 @@ https://link.amazon/B07MkvQDq
         manual.DEFAULT_TITLE,
     ]
     assert deals[2]["category"] == "Electronics"
+
+
+def test_ai_illustration_card(cfg, state, tmp_path, monkeypatch):
+    from PIL import Image
+    from dealbot import illustrate
+    monkeypatch.setattr(manual.make_card, "__defaults__", (tmp_path,))
+    monkeypatch.setattr(manual.make_photo_card, "__defaults__", (tmp_path,))
+    monkeypatch.setattr(illustrate, "configured", lambda: True)
+    prompts = []
+
+    def fake_generate(title, category):
+        prompts.append(illustrate.build_prompt(title, category))
+        if "Broken" in title:
+            raise illustrate.IllustrationError("quota")
+        return Image.new("RGB", (1024, 1024), (200, 120, 80))
+    monkeypatch.setattr(illustrate, "generate", fake_generate)
+    gh = FakeGitHub()
+    cli.cmd_find_manual(cfg, state, gh, NOW, log=lambda *_: None)
+    gh.issues[1]["body"] += "\nhttps://amzn.to/A | Ninja Air Fryer | Home\nhttps://amzn.to/B | Broken Thing | Home\n"
+    gh.issues[1].update(state="closed", state_reason="completed")
+    cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
+    assert len(state["queue"]) == 2 and len(list(tmp_path.glob("*.jpg"))) == 2
+    assert "no logos" in prompts[0] and "unbranded Ninja Air Fryer" in prompts[0]
+    assert "Illustration failed" in gh.comments[-1][1]
+    with Image.open(tmp_path / f"{state['queue'][0]['asin']}.jpg") as im:
+        assert im.size == (1080, 1080) and im.getpixel((540, 300))[0] > 150  # photo on top
+
+
+def test_cloudflare_request(monkeypatch):
+    import base64, io
+    from PIL import Image
+    from dealbot import illustrate
+    buf = io.BytesIO(); Image.new("RGB", (8, 8)).save(buf, "JPEG")
+    calls = []
+
+    class Resp:
+        status_code = 200
+        text = ""
+        def json(self):
+            return {"success": True, "result": {"image": base64.b64encode(buf.getvalue()).decode()}}
+
+    class S:
+        def post(self, url, headers=None, json=None, timeout=None):
+            calls.append((url, headers, json)); return Resp()
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "tok")
+    img = illustrate.generate("Air Fryer", "Home", session=S())
+    assert img.size == (8, 8)
+    url, headers, body = calls[0]
+    assert url.endswith("/accounts/acct/ai/run/@cf/black-forest-labs/flux-1-schnell")
+    assert headers["Authorization"] == "Bearer tok" and body["steps"] == 6

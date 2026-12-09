@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from . import deals as deals_mod
-from . import manual
+from . import illustrate, manual
 from .amazon import CreatorsApi
 from .captions import build_caption, build_manual_caption
 from .config import Config, load_config, require_env
@@ -150,8 +150,17 @@ def cmd_approve(cfg: Config, state: dict, gh, issue_number: int, now: datetime, 
             texts, [c.name for c in cfg.categories], partner, limit=len(cfg.post_slots) * 3)
         queued = {d["asin"] for d in state["queue"]}
         picks = [d for d in picks if d["asin"] not in queued]
+        use_ai = illustrate.configured()
         for d in picks:
-            manual.make_card(d)
+            made = False
+            if use_ai and d["title"] != manual.DEFAULT_TITLE:
+                try:
+                    manual.make_photo_card(d, illustrate.generate(d["title"], d["category"]))
+                    made = True
+                except Exception as exc:
+                    problems.append(f"Illustration failed for '{d['title'][:40]}', used a text graphic: {exc}")
+            if not made:
+                manual.make_card(d)
             d["image_url"] = manual.card_url(gh.repo, d["asin"])
             d["found_at"] = now.isoformat()
         state["queue"].extend(picks)
@@ -270,11 +279,24 @@ def main(argv: list[str] | None = None) -> None:
     pp.add_argument("--force", action="store_true", help="post now even if no slot is due")
     sub.add_parser("site")
     sub.add_parser("check-instagram")
+    sub.add_parser("check-illustration")
     args = parser.parse_args(argv)
 
     if args.cmd == "check-instagram":
         from .instagram import diagnose
         raise SystemExit(0 if diagnose(require_env("IG_USER_ID"), require_env("IG_ACCESS_TOKEN")) else 1)
+
+    if args.cmd == "check-illustration":
+        if not illustrate.configured():
+            print("[ai] Cloudflare secrets not set; posts will use text graphics.")
+            raise SystemExit(0)
+        try:
+            img = illustrate.generate("air fryer", "Home")
+            print(f"[ai] Cloudflare illustration OK ({img.size[0]}x{img.size[1]})")
+        except Exception as exc:
+            print(f"[ai] Cloudflare illustration FAILED: {exc}")
+            raise SystemExit(1)
+        raise SystemExit(0)
 
     cfg = load_config()
     state = load_state()
