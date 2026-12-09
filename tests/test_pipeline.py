@@ -351,3 +351,13 @@ def test_manual_waits_for_pages(cfg, state, monkeypatch):
     ig = FakeInstagram()
     assert cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None) is None
     assert state["queue"] == [deal] and ig.posts == [] and not state["slots_done"]
+
+
+def test_link_amazon_short_links_without_names():
+    text = "https://link.amazon/B07MkvQDq\nhttps://link.amazon/B08V9H7PO\nhttps://link.amazon/B0973BHPv | Echo Dot | Electronics"
+    deals, problems = manual.parse_manual_lines([text], ["Electronics", "Home"], None, limit=9)
+    assert problems == []
+    assert [d["url"] for d in deals] == ["https://link.amazon/B07MkvQDq", "https://link.amazon/B08V9H7PO",
+                                         "https://link.amazon/B0973BHPv"]
+    assert deals[0]["title"] == manual.DEFAULT_TITLE and deals[0]["category"] == "Deal"
+    assert deals[2]["title"] == "Echo Dot" and deals[2]["category"] == "Electronics"

@@ -18,8 +18,11 @@ from .config import ROOT
 
 CARDS_DIR = ROOT / "docs" / "cards"
 EXAMPLE_LINK = "https://amzn.to/EXAMPLE"
-LINE_RE = re.compile(r"(https?://[^\s|<>()\[\]]+)\s*\|\s*([^|\n]+?)\s*(?:\|\s*([^|\n]+?)\s*)?$", re.M)
-AMAZON_HOSTS = ("amazon.com", "amzn.to", "amzn.com", "a.co")
+# A link, optionally followed by "| product name" and "| category".
+LINE_RE = re.compile(r"(https?://[^\s|<>()\[\]`]+)[ \t]*(?:\|[ \t]*([^|\n]*?)[ \t]*)?(?:\|[ \t]*([^|\n]*?)[ \t]*)?$", re.M)
+AMAZON_HOSTS = ("amazon.com", "amzn.to", "amzn.com", "a.co", "link.amazon")
+SHORT_HOSTS = ("amzn.to", "a.co", "link.amazon")
+DEFAULT_TITLE = "Today's Amazon find"
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 
 
@@ -29,7 +32,8 @@ def render_manual_issue(max_deals: int, categories: list[str]) -> str:
         f"Paste up to {max_deals} deals below, **one per line**, then **close this issue** (Close as completed).",
         "You can edit this issue or add a comment. Closing as *not planned* posts nothing.",
         "",
-        f"Format: `link | product name | category ({cats})`",
+        f"Format: `link | product name | category ({cats})`. Name and category are optional",
+        "but make the post much better: the name goes on the graphic.",
         "",
         "Get each link from the **SiteStripe** bar at the top of the Amazon product page (Get Link → Text).",
         "",
@@ -52,7 +56,7 @@ def ensure_tag(url: str, partner_tag: str | None) -> str | None:
     """Return the link with your tracking tag, or None if it can't be an affiliate link."""
     parts = urlsplit(url)
     host = (parts.hostname or "").lower()
-    if host in ("amzn.to", "a.co"):
+    if host in SHORT_HOSTS:
         return url  # Amazon's own short links from SiteStripe already carry your tag
     query = dict(parse_qsl(parts.query))
     if query.get("tag"):
@@ -80,7 +84,7 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
             if not tagged:
                 problems.append(f"No affiliate tag in {url}. Use the SiteStripe link instead.")
                 continue
-            name = " ".join(name.split())[:120]
+            name = " ".join(name.split())[:120] or DEFAULT_TITLE
             category = canon.get((cat or "").strip().lower(), (cat or "").strip().title() or "Deal")
             deal_id = "m" + hashlib.sha1(tagged.encode()).hexdigest()[:10]
             deals.append({"asin": deal_id, "source": "manual", "title": name, "url": tagged,
