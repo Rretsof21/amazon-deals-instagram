@@ -376,3 +376,25 @@ def test_failed_publish_keeps_deal_in_queue(cfg, state, monkeypatch):
     with pytest.raises(RuntimeError):
         cli.cmd_publish(cfg, state, None, BrokenIG(), NOW, log=lambda *_: None)
     assert state["queue"] == [deal]
+
+
+def test_share_text_names():
+    text = """### Your deals
+
+Check out this deal on Amazon
+Ninja AF101 Air Fryer that Crisps, Roasts, Reheats, 4 Quart, Grey
+https://a.co/d/abc1234
+
+Amazon.com: Apple AirPods Pro 2 Wireless Earbuds : Electronics https://a.co/d/def5678
+- https://link.amazon/B0973BHPv | Echo Dot | Electronics
+https://link.amazon/B07MkvQDq
+"""
+    deals, problems = manual.parse_manual_lines([text], ["Electronics", "Home"], None, limit=9)
+    assert problems == []
+    assert [d["title"] for d in deals] == [
+        "Ninja AF101 Air Fryer that Crisps, Roasts, Reheats, 4 Quart, Grey",
+        "Apple AirPods Pro 2 Wireless Earbuds",
+        "Echo Dot",
+        manual.DEFAULT_TITLE,
+    ]
+    assert deals[2]["category"] == "Electronics"

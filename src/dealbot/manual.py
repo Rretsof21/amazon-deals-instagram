@@ -18,8 +18,6 @@ from .config import ROOT
 
 CARDS_DIR = ROOT / "docs" / "cards"
 EXAMPLE_LINK = "https://amzn.to/EXAMPLE"
-# A link, optionally followed by "| product name" and "| category".
-LINE_RE = re.compile(r"(https?://[^\s|<>()\[\]`]+)[ \t]*(?:\|[ \t]*([^|\n]*?)[ \t]*)?(?:\|[ \t]*([^|\n]*?)[ \t]*)?$", re.M)
 AMAZON_HOSTS = ("amazon.com", "amzn.to", "amzn.com", "a.co", "link.amazon")
 SHORT_HOSTS = ("amzn.to", "a.co", "link.amazon")
 DEFAULT_TITLE = "Today's Amazon find"
@@ -32,10 +30,11 @@ def render_manual_issue(max_deals: int, categories: list[str]) -> str:
         f"Paste up to {max_deals} deals below, **one per line**, then **close this issue** (Close as completed).",
         "You can edit this issue or add a comment. Closing as *not planned* posts nothing.",
         "",
-        f"Format: `link | product name | category ({cats})`. Name and category are optional",
-        "but make the post much better: the name goes on the graphic.",
+        "Easiest: in the Amazon app tap **Share → Copy** and paste here. The product name comes along",
+        "with the link. Or use one line per deal:",
+        f"`link | product name | category ({cats})`. Name and category are optional.",
         "",
-        "Get each link from the **SiteStripe** bar at the top of the Amazon product page (Get Link → Text).",
+        "On a computer, the **SiteStripe** bar at the top of a product page (Get Link → Text) works too.",
         "",
         "Example (ignored):",
         f"`{EXAMPLE_LINK} | Ninja 4-Quart Air Fryer | Home`",
@@ -67,28 +66,72 @@ def ensure_tag(url: str, partner_tag: str | None) -> str | None:
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
+URL_RE = re.compile(r"https?://[^\s|<>()\[\]`\"']+")
+FILLER_RE = re.compile(r"^(check out|found this|look at|i found|shop|see|deal)\b.*\b(amazon|deal|this)\W*$", re.I)
+
+
+def clean_name(text: str) -> str:
+    """Turn Amazon share text like 'Amazon.com: Ninja Air Fryer, Grey : Home & Kitchen' into a name."""
+    text = text.strip().strip("-*•>").strip().strip("\"'“”").strip()
+    text = re.sub(r"^amazon(\.com)?\s*:\s*", "", text, flags=re.I)
+    if " : " in text:  # drop the trailing ': Category' Amazon adds to page titles
+        text = text.split(" : ")[0]
+    text = re.sub(r"\s*[-|:]\s*$", "", text)
+    return " ".join(text.split())[:120]
+
+
+def _usable_context(line: str) -> bool:
+    line = line.strip()
+    return bool(line) and not URL_RE.search(line) and not line.startswith(("#", "<!--", "`", "Format:")) \
+        and not FILLER_RE.match(line)
+
+
 def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str | None,
                        limit: int) -> tuple[list[dict], list[str]]:
+    """Accepts any of these, one deal per link:
+         https://link.amazon/xxx | Product name | Category
+         https://link.amazon/xxx
+         Product name https://a.co/d/xxx              (Amazon app share text)
+         Check out this deal on Amazon / Product name / https://a.co/d/xxx   (multi-line share text)
+    """
     deals, problems, seen = [], [], set()
     canon = {c.lower(): c for c in categories}
     for text in texts:
-        for url, name, cat in LINE_RE.findall(text or ""):
-            url = url.rstrip(".,")
+        lines = (text or "").splitlines()
+        for i, line in enumerate(lines):
+            m = URL_RE.search(line)
+            if not m:
+                continue
+            url = m.group(0).rstrip(".,")
             if url == EXAMPLE_LINK or url in seen:
                 continue
+            before, after = line[:m.start()], line[m.end():]
+            name, cat = "", ""
+            if "|" in after:
+                parts = [x.strip() for x in after.split("|")[1:]]
+                name = parts[0] if parts else ""
+                cat = parts[1] if len(parts) > 1 else ""
+            if not name and before.strip():
+                name = clean_name(before)
+            if not name:  # look a couple of lines up for the product name
+                for j in range(i - 1, max(-1, i - 4), -1):
+                    if _usable_context(lines[j]):
+                        name = clean_name(lines[j])
+                        break
+                    if URL_RE.search(lines[j]):
+                        break
             seen.add(url)
             if not _is_amazon(url):
                 problems.append(f"Not an Amazon link: {url}")
                 continue
             tagged = ensure_tag(url, partner_tag)
             if not tagged:
-                problems.append(f"No affiliate tag in {url}. Use the SiteStripe link instead.")
+                problems.append(f"No affiliate tag in {url}. Use the SiteStripe or app share link instead.")
                 continue
-            name = " ".join(name.split())[:120] or DEFAULT_TITLE
-            category = canon.get((cat or "").strip().lower(), (cat or "").strip().title() or "Deal")
+            category = canon.get(cat.strip().lower(), cat.strip().title() or "Deal")
             deal_id = "m" + hashlib.sha1(tagged.encode()).hexdigest()[:10]
-            deals.append({"asin": deal_id, "source": "manual", "title": name, "url": tagged,
-                          "category": category})
+            deals.append({"asin": deal_id, "source": "manual", "title": name or DEFAULT_TITLE,
+                          "url": tagged, "category": category})
     if len(deals) > limit:
         problems.append(f"Only the first {limit} deals were queued.")
         deals = deals[:limit]

@@ -22,7 +22,8 @@ name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in
 1. Each morning an issue appears: **"Deals for … : paste your links"**.
 2. Find deals on [Amazon Today's Deals](https://www.amazon.com/deals). On each product page, use the
    **SiteStripe** bar at the top (Get Link → Text) to copy your affiliate link.
-3. Add one line per deal to the issue (edit it, or post a comment):
+3. Easiest: in the Amazon app tap **Share → Copy** on a product and paste it into a comment on the
+   issue. The product name is picked up from the share text. Or add one line per deal:
    `https://amzn.to/xxxxxxx | Ninja 4-Quart Air Fryer | Home`
 4. Close the issue (Close as completed). Each deal gets a "Deal alert" graphic and posts at the next slot.
 
