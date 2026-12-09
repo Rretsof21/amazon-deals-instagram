@@ -141,6 +141,12 @@ def site_base_url(repo: str) -> str:
     return f"https://{owner.lower()}.github.io/{name}/"
 
 
+def card_url(repo: str, deal_id: str, branch: str = "main") -> str:
+    """Graphics are served straight from the (public) repo, so posting never
+    waits on a GitHub Pages deploy."""
+    return f"https://raw.githubusercontent.com/{repo}/{branch}/docs/cards/{deal_id}.jpg"
+
+
 def cleanup_cards(state: dict, out_dir: Path = CARDS_DIR) -> None:
     keep = {d["asin"] for d in state.get("queue", []) + state.get("posted", [])}
     if out_dir.exists():

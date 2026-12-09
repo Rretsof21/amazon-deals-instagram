@@ -330,7 +330,8 @@ def test_manual_full_flow(cfg, state, tmp_path, monkeypatch):
     gh.issues[1].update(state="closed", state_reason="completed")
     cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
     assert [d["title"] for d in state["queue"]] == ["Air Fryer", "Earbuds"]
-    assert state["queue"][0]["image_url"].startswith("https://rretsof21.github.io/amazon-deals-instagram/cards/m")
+    assert state["queue"][0]["image_url"].startswith(
+        "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m")
     assert len(list(tmp_path.glob("*.jpg"))) == 2
 
     ig = FakeInstagram()

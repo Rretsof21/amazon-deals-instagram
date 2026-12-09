@@ -148,12 +148,11 @@ def cmd_approve(cfg: Config, state: dict, gh, issue_number: int, now: datetime, 
         partner = os.environ.get("AMAZON_PARTNER_TAG", "").strip() or None
         picks, problems = manual.parse_manual_lines(
             texts, [c.name for c in cfg.categories], partner, limit=len(cfg.post_slots) * 3)
-        base = manual.site_base_url(gh.repo)
         queued = {d["asin"] for d in state["queue"]}
         picks = [d for d in picks if d["asin"] not in queued]
         for d in picks:
             manual.make_card(d)
-            d["image_url"] = f"{base}cards/{d['asin']}.jpg"
+            d["image_url"] = manual.card_url(gh.repo, d["asin"])
             d["found_at"] = now.isoformat()
         state["queue"].extend(picks)
         notes = "".join(f"\n- {p}" for p in problems)
@@ -199,7 +198,7 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
         if deal.get("source") == "manual":
             if not image_ready(deal["image_url"]):
                 state["queue"].insert(0, deal)
-                log(f"Graphic not on GitHub Pages yet ({deal['image_url']}); will retry next hour.")
+                log(f"Graphic not reachable yet ({deal['image_url']}); will retry next hour.")
                 return None
             cat = next((c for c in cfg.categories if c.name == deal["category"]), None)
             caption = build_manual_caption(deal, (cat.hashtags if cat else []) + cfg.hashtags)
