@@ -210,7 +210,7 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
                 log(f"Graphic not reachable yet ({deal['image_url']}); will retry next hour.")
                 return None
             cat = next((c for c in cfg.categories if c.name == deal["category"]), None)
-            caption = build_manual_caption(deal, (cat.hashtags if cat else []) + cfg.hashtags)
+            caption = build_manual_caption(deal, (cat.hashtags if cat else []) + cfg.hashtags, now, cfg.timezone)
             try:
                 return _record_post(cfg, state, ig, deal, caption, slot, now, log)
             except Exception:

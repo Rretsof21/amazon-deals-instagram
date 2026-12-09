@@ -24,7 +24,10 @@ name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in
    **SiteStripe** bar at the top (Get Link → Text) to copy your affiliate link.
 3. Easiest: in the Amazon app tap **Share → Copy** on a product and paste it into a comment on the
    issue. The product name is picked up from the share text. Or add one line per deal:
-   `https://amzn.to/xxxxxxx | Ninja 4-Quart Air Fryer | Home`
+   `https://amzn.to/xxxxxxx | Ninja 4-Quart Air Fryer, crisps with little oil | 35% | Home`
+   (description, % off and category are optional, in any order). The % off shows as a green
+   badge and in the caption with a timestamp. Dollar prices are not supported in manual mode:
+   Amazon only allows prices that come from its API.
 4. Close the issue (Close as completed). Each deal gets a "Deal alert" graphic and posts at the next slot.
 
 Manual posts can't show the price, the % off, or Amazon's product photos, because Amazon only allows

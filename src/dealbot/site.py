@@ -29,7 +29,7 @@ TEMPLATE = """<!DOCTYPE html>
   .num {{ color:var(--muted); font-size:.8rem; }}
   .title {{ font-size:.95rem; margin:2px 0 6px; line-height:1.3; }}
   .price {{ font-weight:700; }} .was {{ color:var(--muted); text-decoration:line-through; margin-left:6px; }}
-  .off {{ color:var(--accent); font-weight:700; margin-left:6px; }}
+  .off {{ color:#1e9e57; font-weight:700; margin-left:6px; }}
   .asof {{ color:var(--muted); font-size:.75rem; margin-top:4px; }}
   a.shop {{ display:inline-block; margin-top:8px; background:var(--accent); color:#fff; text-decoration:none; padding:6px 12px; border-radius:6px; font-size:.85rem; font-weight:600; }}
   .empty {{ text-align:center; color:var(--muted); padding:40px 0; }}
@@ -46,12 +46,18 @@ TEMPLATE = """<!DOCTYPE html>
 """
 
 
-def _manual_card(n: int, deal: dict) -> str:
+def _manual_card(n: int, deal: dict, tz: str = "America/Chicago") -> str:
+    pct = ""
+    if deal.get("percent_off"):
+        asof = price_timestamp(datetime.fromisoformat(deal["posted_at"]), tz)
+        pct = (f'<span class="off" style="margin-left:0">{deal["percent_off"]}% off</span>'
+               f'<div class="asof">Discount as of {escape(asof)}</div>')
     return f"""<div class="deal">
   <img src="{escape(deal['image_url'])}" alt="" loading="lazy">
   <div>
     <div class="num">Deal #{n} · {escape(deal['category'])}</div>
     <div class="title">{escape(short_title(deal['title'], 110))}</div>
+    {pct}
     <a class="shop" href="{escape(deal['url'])}" rel="sponsored nofollow noopener" target="_blank">See today's price on Amazon</a>
   </div>
 </div>"""
@@ -59,7 +65,7 @@ def _manual_card(n: int, deal: dict) -> str:
 
 def _card(n: int, deal: dict, tz: str) -> str:
     if deal.get("source") == "manual":
-        return _manual_card(n, deal)
+        return _manual_card(n, deal, tz)
     was = f'<span class="was">{escape(deal["was"])}</span>' if deal.get("was") else ""
     asof = price_timestamp(datetime.fromisoformat(deal["posted_at"]), tz)
     return f"""<div class="deal">

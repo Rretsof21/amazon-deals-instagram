@@ -461,3 +461,18 @@ def test_name_from_full_amazon_url():
                                            "Amazon Echo Show 8 Vibrant HD 8.7 display Graphite Amazon",
                                            manual.DEFAULT_TITLE]
     assert "tag=rretsof21-20" in deals[0]["url"]
+
+
+def test_description_and_discount(cfg):
+    text = ("https://amzn.to/abc | Ninja 4-Quart Air Fryer, crisps with little oil | 35% | Home\n"
+            "https://amzn.to/def | 40% off | Electronics | JBL Clip 5 speaker\n"
+            "https://amzn.to/ghi | Lamp | 150%\n")
+    deals, problems = manual.parse_manual_lines([text], ["Electronics", "Home"], None, limit=9)
+    assert [(d["title"], d.get("percent_off"), d["category"]) for d in deals] == [
+        ("Ninja 4-Quart Air Fryer, crisps with little oil", 35, "Home"),
+        ("JBL Clip 5 speaker", 40, "Electronics"),
+        ("Lamp", None, "Deal"),
+    ]
+    assert "150%" in problems[0]
+    cap = build_manual_caption(deals[0], ["#deals"], NOW, cfg.timezone)
+    assert cap.startswith("#ad 35% OFF: Ninja") and "as of Dec 9, 2026 9:10 AM CST" in cap and "$" not in cap

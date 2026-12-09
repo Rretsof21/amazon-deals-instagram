@@ -30,14 +30,13 @@ def render_manual_issue(max_deals: int, categories: list[str]) -> str:
         f"Paste up to {max_deals} deals below, **one per line**, then **close this issue** (Close as completed).",
         "You can edit this issue or add a comment. Closing as *not planned* posts nothing.",
         "",
-        "Easiest: in the Amazon app tap **Share → Copy** and paste here. The product name comes along",
-        "with the link. Or use one line per deal:",
-        f"`link | product name | category ({cats})`. Name and category are optional.",
+        "One line per deal: `link | description | % off | category`",
+        f"Everything after the link is optional and can be in any order. Category: {cats}.",
+        f"Example: `{EXAMPLE_LINK} | Ninja 4-Quart Air Fryer, crisps with little oil | 35% | Home`",
+        "A bare amazon.com link or Amazon app share text also works (the name is read from it).",
         "",
         "On a computer, the **SiteStripe** bar at the top of a product page (Get Link → Text) works too.",
         "",
-        "Example (ignored):",
-        f"`{EXAMPLE_LINK} | Ninja 4-Quart Air Fryer | Home`",
         "",
         "### Your deals",
         "",
@@ -66,6 +65,7 @@ def ensure_tag(url: str, partner_tag: str | None) -> str | None:
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
+PCT_RE = re.compile(r"-?\s*(\d{1,3})\s*%\s*(?:off)?", re.I)
 URL_RE = re.compile(r"https?://[^\s|<>()\[\]`\"']+")
 FILLER_RE = re.compile(r"^(check out|found this|look at|i found|shop|see|deal)\b.*\b(amazon|deal|this)\W*$", re.I)
 
@@ -116,10 +116,16 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
                 continue
             before, after = line[:m.start()], line[m.end():]
             name, cat = "", ""
+            pct = None
             if "|" in after:
-                parts = [x.strip() for x in after.split("|")[1:]]
-                name = parts[0] if parts else ""
-                cat = parts[1] if len(parts) > 1 else ""
+                for field in (x.strip() for x in after.split("|")[1:]):
+                    pm = PCT_RE.fullmatch(field)
+                    if pm:
+                        pct = int(pm.group(1))
+                    elif field.lower() in canon and not cat:
+                        cat = field
+                    elif field and not name:
+                        name = " ".join(field.split())[:160]
             if not name and before.strip():
                 name = clean_name(before)
             if not name:  # look a couple of lines up for the product name
@@ -141,8 +147,14 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
                 continue
             category = canon.get(cat.strip().lower(), cat.strip().title() or "Deal")
             deal_id = "m" + hashlib.sha1(tagged.encode()).hexdigest()[:10]
-            deals.append({"asin": deal_id, "source": "manual", "title": name or DEFAULT_TITLE,
-                          "url": tagged, "category": category})
+            if pct is not None and not 1 <= pct <= 95:
+                problems.append(f"Ignored discount {pct}% for {url}: use a number from 1 to 95.")
+                pct = None
+            deal = {"asin": deal_id, "source": "manual", "title": name or DEFAULT_TITLE,
+                    "url": tagged, "category": category}
+            if pct:
+                deal["percent_off"] = pct
+            deals.append(deal)
     if len(deals) > limit:
         problems.append(f"Only the first {limit} deals were queued.")
         deals = deals[:limit]
@@ -184,10 +196,11 @@ def make_photo_card(deal: dict, photo, out_dir: Path = CARDS_DIR) -> Path:
     cat_x = 64 + d.textlength("DEAL ALERT", font=head_font) + 28
     d.text((cat_x, 696), deal["category"].upper(), font=_font(FONT_REG, 34), fill=(220, 220, 220))
     title_font = _font(FONT_BOLD, 46)
-    y = 764
+    y = 780
     for line in textwrap.wrap(deal["title"], width=36)[:3]:
         d.text((64, y), line, font=title_font, fill=(255, 255, 255))
-        y += 58
+        y += 56
+    _discount_badge(d, deal, (1080 - 64, 680))
     d.rounded_rectangle([64, 952, 384, 1032], radius=20, fill=accent)
     d.text((92, 966), "Link in bio", font=_font(FONT_BOLD, 44), fill=bg)
     d.text((412, 980), "#ad · Check Amazon for today's price", font=_font(FONT_REG, 28), fill=(200, 200, 200))
@@ -195,6 +208,23 @@ def make_photo_card(deal: dict, photo, out_dir: Path = CARDS_DIR) -> Path:
     path = out_dir / f"{deal['asin']}.jpg"
     img.save(path, "JPEG", quality=90)
     return path
+
+
+GREEN = (46, 204, 113)
+
+
+def _discount_badge(d, deal: dict, top_right: tuple[int, int], size: int = 56) -> None:
+    """Green 'NN% OFF' pill anchored at its top-right corner."""
+    pct = deal.get("percent_off")
+    if not pct:
+        return
+    font = _font(FONT_BOLD, size)
+    text = f"{pct}% OFF"
+    w = d.textlength(text, font=font)
+    x1, y0 = top_right
+    x0 = x1 - w - 48
+    d.rounded_rectangle([x0, y0, x1, y0 + size + 28], radius=18, fill=GREEN)
+    d.text((x0 + 24, y0 + 10), text, font=font, fill=(255, 255, 255))
 
 
 def make_card(deal: dict, out_dir: Path = CARDS_DIR) -> Path:
@@ -208,6 +238,7 @@ def make_card(deal: dict, out_dir: Path = CARDS_DIR) -> Path:
     d.rectangle([0, 1062, 1080, 1080], fill=accent)
     d.text((80, 120), "DEAL ALERT", font=_font(FONT_BOLD, 110), fill=accent)
     d.text((84, 260), deal["category"].upper(), font=_font(FONT_REG, 44), fill=(220, 220, 220))
+    _discount_badge(d, deal, (1000, 250), size=64)
     title_font = _font(FONT_BOLD, 64)
     lines = textwrap.wrap(deal["title"], width=24)[:5]
     y = 380

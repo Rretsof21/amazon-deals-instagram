@@ -23,15 +23,22 @@ def price_timestamp(now: datetime, tz: str) -> str:
     return f"{local.strftime('%b')} {local.day}, {local.year} {hour} {local.tzname()}"
 
 
-def build_manual_caption(deal: dict, hashtags: list[str]) -> str:
-    """No price or % off: Amazon only allows those when they come from its API."""
+def build_manual_caption(deal: dict, hashtags: list[str], now: datetime | None = None,
+                         tz: str = "America/Chicago") -> str:
+    """No dollar prices: Amazon only allows those when they come from its API.
+    A % off you entered is shown with a timestamp, since promotions end."""
     tags = " ".join(dict.fromkeys(hashtags))
+    pct = deal.get("percent_off")
+    head = f"#ad {pct}% OFF: " if pct else "#ad Deal alert: "
+    when = f" as of {price_timestamp(now, tz)}" if (pct and now) else ""
+    body = (f"{pct}% off on Amazon{when}. Tap the link in our bio to see today's price."
+            if pct else "Marked down on Amazon right now. Tap the link in our bio to see today's price.")
     lines = [
-        f"#ad Deal alert: {short_title(deal['title'])}",
+        f"{head}{short_title(deal['title'], 150)}",
         "",
-        "Marked down on Amazon right now. Tap the link in our bio to see today's price.",
+        body,
         "",
-        "Deals change fast, so check Amazon for the current price.",
+        "Discounts can end at any time, so check Amazon for the current price.",
         DISCLOSURE,
         "",
         tags,
