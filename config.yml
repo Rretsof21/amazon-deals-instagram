@@ -1,6 +1,15 @@
 # Daily Amazon deals -> Instagram pipeline settings.
 # Edit this file on GitHub to change behaviour; no code changes needed.
 
+# Where deals come from:
+#   manual = you paste Amazon links into the daily issue (use until you have
+#            10 sales in 30 days and Amazon allows Creators API access)
+#   api    = deals are found automatically with the Creators API
+# The repo variable DEAL_SOURCE, if set, overrides this.
+deal_source: manual
+# Manual deals are dropped from the queue if not posted within this many hours.
+manual_max_age_hours: 72
+
 marketplace: www.amazon.com
 timezone: America/Chicago
 

@@ -12,9 +12,12 @@ import os
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import requests
+
 from . import deals as deals_mod
+from . import manual
 from .amazon import CreatorsApi
-from .captions import build_caption
+from .captions import build_caption, build_manual_caption
 from .config import Config, load_config, require_env
 from .github_issues import LABEL, GitHub, parse_checked, render_issue_body
 from .instagram import Instagram
@@ -64,6 +67,30 @@ def due_slot(cfg: Config, state: dict, now: datetime) -> str | None:
 
 
 # ---------------------------------------------------------------- find
+def cmd_find_manual(cfg: Config, state: dict, gh, now: datetime, log=print) -> None:
+    """Open an issue for pasting links, unless one is already open."""
+    prune(state, now)
+    pending = state.get("pending")
+    if pending and pending.get("manual"):
+        try:
+            if gh.get_issue(pending["issue_number"]).get("state") == "open":
+                log(f"Issue #{pending['issue_number']} is still open for links; not opening another.")
+                return
+        except Exception as exc:
+            log(f"Could not check issue #{pending['issue_number']}: {exc}")
+    elif pending:
+        try:
+            gh.close_not_planned(pending["issue_number"])
+        except Exception as exc:
+            log(f"Could not close old issue: {exc}")
+    local = now.astimezone(ZoneInfo(cfg.timezone))
+    title = f"Deals for {local.strftime('%a %b %-d')}: paste your links"
+    body = manual.render_manual_issue(len(cfg.post_slots), [c.name for c in cfg.categories])
+    number = gh.create_issue(title, body)
+    state["pending"] = {"issue_number": number, "created_at": now.isoformat(), "manual": True, "deals": []}
+    log(f"Opened link issue #{number}")
+
+
 def cmd_find(cfg: Config, state: dict, api, gh, now: datetime, log=print) -> None:
     prune(state, now)
     if state.get("pending") and gh is not None:
@@ -115,6 +142,30 @@ def cmd_approve(cfg: Config, state: dict, gh, issue_number: int, now: datetime, 
     if issue.get("state_reason") != "completed":
         log("Closed as not planned; nothing queued.")
         return
+    if pending.get("manual"):
+        texts = [issue.get("body", "")] + [c["body"] for c in gh.list_comments(issue_number)
+                                           if c.get("author_association") in manual.TRUSTED]
+        partner = os.environ.get("AMAZON_PARTNER_TAG", "").strip() or None
+        picks, problems = manual.parse_manual_lines(
+            texts, [c.name for c in cfg.categories], partner, limit=len(cfg.post_slots) * 3)
+        base = manual.site_base_url(gh.repo)
+        queued = {d["asin"] for d in state["queue"]}
+        picks = [d for d in picks if d["asin"] not in queued]
+        for d in picks:
+            manual.make_card(d)
+            d["image_url"] = f"{base}cards/{d['asin']}.jpg"
+            d["found_at"] = now.isoformat()
+        state["queue"].extend(picks)
+        notes = "".join(f"\n- {p}" for p in problems)
+        if picks:
+            slots = ", ".join(cfg.post_slots)
+            gh.comment(issue_number, f"Queued {len(picks)} deal(s). One posts at each slot ({slots}, "
+                                     f"{cfg.timezone}) until the queue is empty.{notes}")
+        else:
+            gh.comment(issue_number, "No links found, so nothing was queued. Use one line per deal: "
+                                     f"`link | product name | category`.{notes}")
+        log(f"Queued {len(picks)} manual deals from issue #{issue_number}")
+        return
     checked = parse_checked(issue.get("body", ""))
     by_asin = {d["asin"]: d for d in pending["deals"]}
     queued = {d["asin"] for d in state["queue"]}
@@ -135,13 +186,27 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
     if not slot and not force:
         log("No posting slot due right now.")
         return None
-    # Drop deals whose price data is older than 24 hours.
-    fresh = [d for d in state["queue"] if now - datetime.fromisoformat(d["found_at"]) < QUEUE_MAX_AGE]
+    # Drop API deals with price data older than 24 hours; manual deals last longer.
+    def fresh_enough(d: dict) -> bool:
+        limit = timedelta(hours=cfg.manual_max_age_hours) if d.get("source") == "manual" else QUEUE_MAX_AGE
+        return now - datetime.fromisoformat(d["found_at"]) < limit
+    fresh = [d for d in state["queue"] if fresh_enough(d)]
     if len(fresh) != len(state["queue"]):
         log(f"Dropped {len(state['queue']) - len(fresh)} stale queued deals")
     state["queue"] = fresh
     while state["queue"]:
         deal = state["queue"].pop(0)
+        if deal.get("source") == "manual":
+            if not image_ready(deal["image_url"]):
+                state["queue"].insert(0, deal)
+                log(f"Graphic not on GitHub Pages yet ({deal['image_url']}); will retry next hour.")
+                return None
+            cat = next((c for c in cfg.categories if c.name == deal["category"]), None)
+            caption = build_manual_caption(deal, (cat.hashtags if cat else []) + cfg.hashtags)
+            return _record_post(cfg, state, ig, deal, caption, slot, now, log)
+        if api is None:
+            log(f"Skipping {deal['asin']}: API deal but the Amazon API is not configured")
+            continue
         # Re-check price right before posting so the caption is accurate.
         refreshed = None
         try:
@@ -160,18 +225,31 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
         refreshed["found_at"] = deal["found_at"]
         cat = next((c for c in cfg.categories if c.name == refreshed["category"]), None)
         caption = build_caption(refreshed, now, cfg.timezone, (cat.hashtags if cat else []) + cfg.hashtags)
-        media_id = ig.publish_image(refreshed["image_url"], caption)
-        record = {**refreshed, "posted_at": now.isoformat(), "media_id": media_id,
-                  "permalink": ig.permalink(media_id), "caption": caption}
-        state["posted"].append(record)
-        state["history"][refreshed["asin"]] = now.isoformat()
-        if slot:
-            today = now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()
-            state["slots_done"].setdefault(today, []).append(slot)
-        log(f"Posted {refreshed['asin']} ({refreshed['percent_off']}% off) as media {media_id}")
-        return record
+        return _record_post(cfg, state, ig, refreshed, caption, slot, now, log)
     log("Queue is empty; nothing to post.")
     return None
+
+
+def image_ready(url: str) -> bool:
+    try:
+        resp = requests.head(url, timeout=20, allow_redirects=True)
+        return resp.status_code == 200 and resp.headers.get("content-type", "").startswith("image/")
+    except requests.RequestException:
+        return False
+
+
+def _record_post(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: str | None,
+                 now: datetime, log) -> dict:
+    media_id = ig.publish_image(deal["image_url"], caption)
+    record = {**deal, "posted_at": now.isoformat(), "media_id": media_id,
+              "permalink": ig.permalink(media_id), "caption": caption}
+    state["posted"].append(record)
+    state["history"][deal["asin"]] = now.isoformat()
+    if slot:
+        today = now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()
+        state["slots_done"].setdefault(today, []).append(slot)
+    log(f"Posted {deal['asin']} ({deal['title'][:50]}) as media {media_id}")
+    return record
 
 
 # ---------------------------------------------------------------- main
@@ -191,12 +269,19 @@ def main(argv: list[str] | None = None) -> None:
     now = now_utc()
     try:
         if args.cmd == "find":
-            cmd_find(cfg, state, amazon_from_env(cfg), GitHub(), now)
+            print(f"Deal source: {cfg.deal_source}")
+            if cfg.deal_source == "manual":
+                cmd_find_manual(cfg, state, GitHub(), now)
+            else:
+                cmd_find(cfg, state, amazon_from_env(cfg), GitHub(), now)
         elif args.cmd == "approve":
             cmd_approve(cfg, state, GitHub(), args.issue, now)
         elif args.cmd == "publish":
-            cmd_publish(cfg, state, amazon_from_env(cfg), instagram_from_env(), now, force=args.force)
+            needs_api = any(d.get("source", "api") == "api" for d in state["queue"])
+            api = amazon_from_env(cfg) if needs_api else None
+            cmd_publish(cfg, state, api, instagram_from_env(), now, force=args.force)
     finally:
+        manual.cleanup_cards(state)
         build_site(state, now, cfg.timezone)
         save_state(state)
 

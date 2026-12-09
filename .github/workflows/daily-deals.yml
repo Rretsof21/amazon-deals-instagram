@@ -28,6 +28,7 @@ jobs:
           PYTHONPATH: src
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH }}
+          DEAL_SOURCE: ${{ vars.DEAL_SOURCE }}
           AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
           AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
           AMAZON_CREDENTIAL_VERSION: ${{ vars.AMAZON_CREDENTIAL_VERSION }}

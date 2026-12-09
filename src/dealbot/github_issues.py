@@ -7,6 +7,7 @@ import re
 import requests
 
 LABEL = "deal-approval"
+MANUAL_MARK = "<!-- dealbot-manual -->"
 ASIN_RE = re.compile(r"^\s*[-*]\s*\[([ xX])\].*?<!--\s*asin:([A-Z0-9]{10})\s*-->", re.M)
 
 
@@ -63,6 +64,9 @@ class GitHub:
 
     def comment(self, number: int, text: str) -> None:
         self._req("POST", f"/issues/{number}/comments", json={"body": text})
+
+    def list_comments(self, number: int) -> list[dict]:
+        return self._req("GET", f"/issues/{number}/comments?per_page=100")
 
     def close_not_planned(self, number: int) -> None:
         self._req("PATCH", f"/issues/{number}", json={"state": "closed", "state_reason": "not_planned"})

@@ -7,7 +7,30 @@ GitHub Pages lists the last 24 hours of posts with your affiliate links.
 
 Everything runs on free GitHub Actions. No server, no database.
 
-## Daily routine (about 1 minute)
+## Two modes
+
+| Mode | When to use | Your daily work |
+| --- | --- | --- |
+| `manual` (current) | Until your Associates account has 10 sales in 30 days, the Creators API refuses requests (`AssociateNotEligible`) | Paste 3 links into the morning issue, about 5 minutes |
+| `api` | Once Amazon allows API access | Tick boxes in the morning issue, about 1 minute |
+
+**Switching to the API later:** Settings → Secrets and variables → Actions → **Variables** → New variable,
+name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in `config.yml`.)
+
+### Manual mode routine
+
+1. Each morning an issue appears: **"Deals for … : paste your links"**.
+2. Find deals on [Amazon Today's Deals](https://www.amazon.com/deals). On each product page, use the
+   **SiteStripe** bar at the top (Get Link → Text) to copy your affiliate link.
+3. Add one line per deal to the issue (edit it, or post a comment):
+   `https://amzn.to/xxxxxxx | Ninja 4-Quart Air Fryer | Home`
+4. Close the issue (Close as completed). Each deal gets a "Deal alert" graphic and posts at the next slot.
+
+Manual posts can't show the price, the % off, or Amazon's product photos, because Amazon only allows
+those when they come from its API. Captions point people to Amazon for today's price instead.
+If an issue is still open the next morning, no new one is opened; keep adding to it.
+
+## Daily routine in API mode (about 1 minute)
 
 1. Around 6:30 AM Central you get a GitHub notification: **"Deals for … : pick what to post"**.
 2. Tick the deals you like and press **Close issue** (close as completed).

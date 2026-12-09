@@ -48,9 +48,15 @@ class FakeAmazon:
 
 
 class FakeGitHub:
+    repo = "Rretsof21/amazon-deals-instagram"
+
     def __init__(self):
         self.issues = {}
         self.comments = []
+        self.user_comments = {}
+
+    def list_comments(self, n):
+        return self.user_comments.get(n, [])
 
     def create_issue(self, title, body):
         n = len(self.issues) + 1
@@ -83,6 +89,7 @@ class FakeInstagram:
 @pytest.fixture
 def cfg(monkeypatch):
     monkeypatch.delenv("AUTO_PUBLISH", raising=False)
+    monkeypatch.delenv("DEAL_SOURCE", raising=False)
     return load_config()
 
 
@@ -257,3 +264,90 @@ def test_creators_api_request_shape():
     assert body["partnerTag"] == "mytag-20" and body["minSavingPercent"] == 29 and body["minReviewsRating"] == 4
     api.search_items("speaker", "Electronics", 30, 4)
     assert len(s.calls) == 3  # token reused
+
+
+# ------------------------------------------------------------ manual mode
+from dealbot import manual
+from dealbot.captions import build_manual_caption
+
+
+def test_default_source_is_manual_and_env_switches(cfg, monkeypatch):
+    assert cfg.deal_source == "manual"
+    monkeypatch.setenv("DEAL_SOURCE", "api")
+    assert load_config().deal_source == "api"
+
+
+def test_parse_manual_lines():
+    body = manual.render_manual_issue(3, ["Electronics", "Home"]) + """
+https://amzn.to/3AbCdEf | Ninja 4-Quart Air Fryer | home
+https://www.amazon.com/dp/B0ABCDEFGH | Anker Charger | Electronics
+https://www.amazon.com/dp/B0ZZZZZZZZ?tag=mine-20 | Lamp
+https://example.com/x | Not Amazon | Home
+"""
+    deals, problems = manual.parse_manual_lines([body], ["Electronics", "Home"], "mytag-20", limit=9)
+    assert [d["title"] for d in deals] == ["Ninja 4-Quart Air Fryer", "Anker Charger", "Lamp"]
+    assert deals[0]["category"] == "Home" and deals[0]["url"] == "https://amzn.to/3AbCdEf"
+    assert "tag=mytag-20" in deals[1]["url"]
+    assert deals[2]["url"].endswith("tag=mine-20") and deals[2]["category"] == "Deal"
+    assert any("Not an Amazon link" in p for p in problems)
+    # without a partner tag, an untagged full link is rejected
+    deals, problems = manual.parse_manual_lines(["https://www.amazon.com/dp/B0ABCDEFGH | X | Home"],
+                                                ["Home"], None, limit=9)
+    assert deals == [] and "No affiliate tag" in problems[0]
+
+
+def test_manual_caption_has_no_price(cfg):
+    cap = build_manual_caption({"title": "Ninja Air Fryer", "category": "Home"}, ["#deals"])
+    assert cap.startswith("#ad Deal alert: Ninja Air Fryer")
+    assert "$" not in cap and "%" not in cap
+    assert DISCLOSURE in cap
+
+
+def test_make_card(tmp_path):
+    from PIL import Image
+    path = manual.make_card({"asin": "mabc", "title": "A very long product name " * 4, "category": "Electronics"},
+                            tmp_path)
+    with Image.open(path) as im:
+        assert im.format == "JPEG" and im.size == (1080, 1080)
+
+
+def test_manual_full_flow(cfg, state, tmp_path, monkeypatch):
+    monkeypatch.setattr(manual, "CARDS_DIR", tmp_path)
+    monkeypatch.setattr(manual.make_card, "__defaults__", (tmp_path,))
+    monkeypatch.setattr(cli, "image_ready", lambda url: True)
+    gh = FakeGitHub()
+    cli.cmd_find_manual(cfg, state, gh, NOW, log=lambda *_: None)
+    assert state["pending"]["manual"] and gh.issues[1]["title"].endswith("paste your links")
+    # second morning: issue still open, so no new issue
+    cli.cmd_find_manual(cfg, state, gh, NOW + timedelta(days=1), log=lambda *_: None)
+    assert len(gh.issues) == 1
+
+    gh.issues[1]["body"] += "\nhttps://amzn.to/AAA111 | Air Fryer | Home\n"
+    gh.user_comments[1] = [
+        {"body": "https://amzn.to/BBB222 | Earbuds | Electronics", "author_association": "OWNER"},
+        {"body": "https://amzn.to/SPAM | Spam | Home", "author_association": "NONE"},
+    ]
+    gh.issues[1].update(state="closed", state_reason="completed")
+    cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
+    assert [d["title"] for d in state["queue"]] == ["Air Fryer", "Earbuds"]
+    assert state["queue"][0]["image_url"].startswith("https://rretsof21.github.io/amazon-deals-instagram/cards/m")
+    assert len(list(tmp_path.glob("*.jpg"))) == 2
+
+    ig = FakeInstagram()
+    rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None)  # no Amazon API needed
+    assert rec["title"] == "Air Fryer" and "Deal alert" in ig.posts[0][1]
+    assert ig.posts[0][0] == rec["image_url"]
+
+    page = tmp_path / "index.html"
+    assert build_site(state, NOW + timedelta(hours=30), cfg.timezone, page) == 1  # manual deals stay 3 days
+    assert "See today's price on Amazon" in page.read_text()
+
+
+def test_manual_waits_for_pages(cfg, state, monkeypatch):
+    monkeypatch.setattr(cli, "image_ready", lambda url: False)
+    deal = {"asin": "m1", "source": "manual", "title": "X", "url": "https://amzn.to/x", "category": "Home",
+            "image_url": "https://x/cards/m1.jpg", "found_at": NOW.isoformat()}
+    state["queue"] = [deal]
+    ig = FakeInstagram()
+    assert cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None) is None
+    assert state["queue"] == [deal] and ig.posts == [] and not state["slots_done"]

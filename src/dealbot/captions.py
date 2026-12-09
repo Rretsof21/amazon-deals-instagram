@@ -23,6 +23,22 @@ def price_timestamp(now: datetime, tz: str) -> str:
     return f"{local.strftime('%b')} {local.day}, {local.year} {hour} {local.tzname()}"
 
 
+def build_manual_caption(deal: dict, hashtags: list[str]) -> str:
+    """No price or % off: Amazon only allows those when they come from its API."""
+    tags = " ".join(dict.fromkeys(hashtags))
+    lines = [
+        f"#ad Deal alert: {short_title(deal['title'])}",
+        "",
+        "Marked down on Amazon right now. Tap the link in our bio to see today's price.",
+        "",
+        "Deals change fast, so check Amazon for the current price.",
+        DISCLOSURE,
+        "",
+        tags,
+    ]
+    return "\n".join(lines).strip()[:2200]
+
+
 def build_caption(deal: dict, now: datetime, tz: str, hashtags: list[str]) -> str:
     was = f" (was {deal['was']})" if deal.get("was") else ""
     tags = " ".join(dict.fromkeys(hashtags))  # de-duplicate, keep order

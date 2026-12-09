@@ -46,7 +46,20 @@ TEMPLATE = """<!DOCTYPE html>
 """
 
 
+def _manual_card(n: int, deal: dict) -> str:
+    return f"""<div class="deal">
+  <img src="{escape(deal['image_url'])}" alt="" loading="lazy">
+  <div>
+    <div class="num">Deal #{n} · {escape(deal['category'])}</div>
+    <div class="title">{escape(short_title(deal['title'], 110))}</div>
+    <a class="shop" href="{escape(deal['url'])}" rel="sponsored nofollow noopener" target="_blank">See today's price on Amazon</a>
+  </div>
+</div>"""
+
+
 def _card(n: int, deal: dict, tz: str) -> str:
+    if deal.get("source") == "manual":
+        return _manual_card(n, deal)
     was = f'<span class="was">{escape(deal["was"])}</span>' if deal.get("was") else ""
     asof = price_timestamp(datetime.fromisoformat(deal["posted_at"]), tz)
     return f"""<div class="deal">
@@ -62,9 +75,12 @@ def _card(n: int, deal: dict, tz: str) -> str:
 
 
 def build_site(state: dict, now: datetime, tz: str, path: Path = PAGE_PATH) -> int:
-    """Lists posts from the last 24 hours (Amazon allows price data to be cached that long)."""
-    cutoff = now - timedelta(hours=24)
-    live = [p for p in state.get("posted", []) if datetime.fromisoformat(p["posted_at"]) >= cutoff]
+    """API deals stay 24 hours (Amazon allows price data to be cached that long).
+    Manual deals carry no price, so they stay 3 days."""
+    def live_for(p: dict) -> bool:
+        hours = 72 if p.get("source") == "manual" else 24
+        return datetime.fromisoformat(p["posted_at"]) >= now - timedelta(hours=hours)
+    live = [p for p in state.get("posted", []) if live_for(p)]
     live.sort(key=lambda p: p["posted_at"], reverse=True)
     cards = "\n".join(_card(len(live) - i, d, tz) for i, d in enumerate(live)) or \
         '<p class="empty">New deals are posted every day. Check back soon!</p>'

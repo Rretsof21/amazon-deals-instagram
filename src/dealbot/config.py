@@ -20,6 +20,8 @@ class Category:
 
 @dataclass
 class Config:
+    deal_source: str
+    manual_max_age_hours: int
     marketplace: str
     timezone: str
     min_saving_percent: int
@@ -47,7 +49,12 @@ def _env_bool(name: str) -> bool | None:
 def load_config(path: Path | None = None) -> Config:
     raw = yaml.safe_load((path or ROOT / "config.yml").read_text())
     auto = _env_bool("AUTO_PUBLISH")
+    source = (os.environ.get("DEAL_SOURCE", "").strip().lower() or str(raw.get("deal_source", "api")).lower())
+    if source not in ("api", "manual"):
+        raise SystemExit(f"DEAL_SOURCE must be 'api' or 'manual', not {source!r}")
     return Config(
+        deal_source=source,
+        manual_max_age_hours=int(raw.get("manual_max_age_hours", 72)),
         marketplace=raw["marketplace"],
         timezone=raw["timezone"],
         min_saving_percent=int(raw["min_saving_percent"]),

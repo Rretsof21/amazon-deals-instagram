@@ -16,6 +16,8 @@ jobs:
   approve:
     if: contains(github.event.issue.labels.*.name, 'deal-approval')
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.save.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,7 +29,17 @@ jobs:
         env:
           PYTHONPATH: src
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AMAZON_PARTNER_TAG: ${{ secrets.AMAZON_PARTNER_TAG }}
         run: python -m dealbot approve --issue ${{ github.event.issue.number }}
       - name: Save state
+        id: save
         if: always()
         run: ./scripts/commit-state.sh "Queue deals from #${{ github.event.issue.number }}"
+
+  site:
+    needs: approve
+    if: always() && needs.approve.outputs.changed == 'true'
+    uses: ./.github/workflows/deploy-site.yml
+    permissions:
+      pages: write
+      id-token: write
