@@ -26,23 +26,27 @@ PA-API 5 keys no longer work; Amazon replaced it with the Creators API.
 
 You need a Facebook Page access token that never expires, made from your own account.
 
-1. Go to **https://developers.facebook.com/apps** → **Create app**. Pick the use case for managing
-   content on Instagram (or "Other" → "Business"). Name it anything, e.g. "Deals poster".
-2. Open **Tools → Graph API Explorer**. Pick your app, choose **User Token**, and add these permissions:
+1. Go to **https://developers.facebook.com/apps** → **Create app**. Name it anything, e.g. "Deals poster",
+   and pick the use case **Manage messaging and content on Instagram**.
+2. In the app, open **Use cases** → **Manage messaging and content on Instagram** → **Customize**.
+   Choose **API setup with Facebook Login** (not Instagram Login), then under content management click
+   **Add all required permissions**. Until you do this, Graph API Explorer's permission list is empty.
+3. Open **Tools → Graph API Explorer**. In the **Meta App** dropdown pick your app, set **User or Page** to
+   **Get User Access Token**, and add these permissions:
    `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`,
    `business_management`. Click **Generate Access Token** and approve for your Page and Instagram account.
-3. Open **Tools → Access Token Debugger**, paste that token, and click **Extend Access Token**.
+4. Open **Tools → Access Token Debugger**, paste that token, and click **Extend Access Token**.
    Copy the long-lived token.
-4. Back in Graph API Explorer, paste the long-lived token and run `GET me/accounts`.
+5. Back in Graph API Explorer, paste the long-lived token and run `GET me/accounts`.
    Find your Page and copy its `access_token` and `id`.
-5. Paste that Page token into the Access Token Debugger. **Expires** should say **Never**.
-6. In Graph API Explorer run `GET <page id>?fields=instagram_business_account` with the Page token.
+6. Paste that Page token into the Access Token Debugger. **Expires** should say **Never**.
+7. In Graph API Explorer run `GET <page id>?fields=instagram_business_account` with the Page token.
    The `id` inside `instagram_business_account` is your Instagram user ID.
-7. Add repository **secrets**:
-   - `IG_ACCESS_TOKEN` – the Page token from step 4
-   - `IG_USER_ID` – the ID from step 6
+8. Add repository **secrets**:
+   - `IG_ACCESS_TOKEN` – the Page token from step 5
+   - `IG_USER_ID` – the ID from step 7
 
-If you later change your Facebook password or remove the app, repeat steps 2–7.
+If you later change your Facebook password or remove the app, repeat steps 3–8.
 
 ## 4. First run
 
