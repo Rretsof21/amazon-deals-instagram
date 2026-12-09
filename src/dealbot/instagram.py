@@ -53,3 +53,49 @@ class Instagram:
         data = self._call("GET", f"{self.ig_user_id}/content_publishing_limit", fields="quota_usage")
         rows = data.get("data") or [{}]
         return int(rows[0].get("quota_usage", 0))
+
+
+def diagnose(ig_user_id: str, token: str, log=print) -> bool:
+    """Prints what the token and ID can see, without printing either value."""
+    http = requests.Session()
+
+    def get(path: str, **params):
+        params["access_token"] = token
+        body = http.get(f"{GRAPH}/{path}", params=params, timeout=30).json()
+        return body
+
+    ok = True
+    me = get("me", fields="id,name")
+    if "error" in me:
+        log(f"[token] INVALID: {me['error'].get('message')}")
+        return False
+    is_page = "error" not in get("me", fields="category")  # only Pages have a category
+    log(f"[token] belongs to: {me.get('name')} (looks like a {'Page' if is_page else 'User'} token)")
+    perms = get("me/permissions")
+    if "data" in perms:
+        granted = sorted(p["permission"] for p in perms["data"] if p.get("status") == "granted")
+        log(f"[token] granted permissions: {', '.join(granted) or 'none listed'}")
+    page_link = get("me", fields="instagram_business_account")
+    linked = (page_link.get("instagram_business_account") or {}).get("id")
+    if linked:
+        same = linked == ig_user_id.strip()
+        log(f"[ig] this Page's linked Instagram account ID ends in ...{linked[-4:]}; "
+            f"IG_USER_ID secret ends in ...{ig_user_id.strip()[-4:]} -> {'MATCH' if same else 'MISMATCH'}")
+        ok &= same
+    else:
+        log("[ig] the token's account has no linked instagram_business_account "
+            "(either it is a User token, or the Page has no Instagram account linked)")
+    target = get(ig_user_id.strip(), fields="username")
+    if "error" in target:
+        log(f"[ig] IG_USER_ID lookup FAILED: {target['error'].get('message')}")
+        ok = False
+    else:
+        log(f"[ig] IG_USER_ID is Instagram account @{target.get('username')}")
+    limit = get(f"{ig_user_id.strip()}/content_publishing_limit", fields="quota_usage")
+    if "error" in limit:
+        log(f"[ig] publishing check FAILED: {limit['error'].get('message')}")
+        ok = False
+    else:
+        log(f"[ig] publishing allowed; posts used in last 24h: {(limit.get('data') or [{}])[0].get('quota_usage')}")
+    log("RESULT: " + ("all checks passed" if ok else "something is wrong, see above"))
+    return ok

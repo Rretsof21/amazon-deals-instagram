@@ -269,7 +269,12 @@ def main(argv: list[str] | None = None) -> None:
     pp = sub.add_parser("publish")
     pp.add_argument("--force", action="store_true", help="post now even if no slot is due")
     sub.add_parser("site")
+    sub.add_parser("check-instagram")
     args = parser.parse_args(argv)
+
+    if args.cmd == "check-instagram":
+        from .instagram import diagnose
+        raise SystemExit(0 if diagnose(require_env("IG_USER_ID"), require_env("IG_ACCESS_TOKEN")) else 1)
 
     cfg = load_config()
     state = load_state()
