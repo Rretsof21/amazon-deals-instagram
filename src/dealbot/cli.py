@@ -203,7 +203,11 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
                 return None
             cat = next((c for c in cfg.categories if c.name == deal["category"]), None)
             caption = build_manual_caption(deal, (cat.hashtags if cat else []) + cfg.hashtags)
-            return _record_post(cfg, state, ig, deal, caption, slot, now, log)
+            try:
+                return _record_post(cfg, state, ig, deal, caption, slot, now, log)
+            except Exception:
+                state["queue"].insert(0, deal)  # keep it for the next try
+                raise
         if api is None:
             log(f"Skipping {deal['asin']}: API deal but the Amazon API is not configured")
             continue
@@ -225,7 +229,11 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
         refreshed["found_at"] = deal["found_at"]
         cat = next((c for c in cfg.categories if c.name == refreshed["category"]), None)
         caption = build_caption(refreshed, now, cfg.timezone, (cat.hashtags if cat else []) + cfg.hashtags)
-        return _record_post(cfg, state, ig, refreshed, caption, slot, now, log)
+        try:
+            return _record_post(cfg, state, ig, refreshed, caption, slot, now, log)
+        except Exception:
+            state["queue"].insert(0, deal)
+            raise
     log("Queue is empty; nothing to post.")
     return None
 

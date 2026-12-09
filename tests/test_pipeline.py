@@ -361,3 +361,17 @@ def test_link_amazon_short_links_without_names():
                                          "https://link.amazon/B0973BHPv"]
     assert deals[0]["title"] == manual.DEFAULT_TITLE and deals[0]["category"] == "Deal"
     assert deals[2]["title"] == "Echo Dot" and deals[2]["category"] == "Electronics"
+
+
+def test_failed_publish_keeps_deal_in_queue(cfg, state, monkeypatch):
+    monkeypatch.setattr(cli, "image_ready", lambda url: True)
+    deal = {"asin": "m1", "source": "manual", "title": "X", "url": "https://amzn.to/x", "category": "Home",
+            "image_url": "https://x/cards/m1.jpg", "found_at": NOW.isoformat()}
+    state["queue"] = [deal]
+
+    class BrokenIG(FakeInstagram):
+        def publish_image(self, url, caption):
+            raise RuntimeError("Unsupported post request")
+    with pytest.raises(RuntimeError):
+        cli.cmd_publish(cfg, state, None, BrokenIG(), NOW, log=lambda *_: None)
+    assert state["queue"] == [deal]
