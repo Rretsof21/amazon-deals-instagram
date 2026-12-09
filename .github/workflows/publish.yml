@@ -46,7 +46,8 @@ jobs:
 
   site:
     needs: publish
-    if: always() && needs.publish.outputs.changed == 'true'
+    # Always redeploy so a graphic that missed a deploy still goes live.
+    if: always()
     uses: ./.github/workflows/deploy-site.yml
     permissions:
       pages: write
