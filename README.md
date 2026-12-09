@@ -1,0 +1,57 @@
+# Amazon Deals → Instagram
+
+Every morning this repo finds Amazon products that are **30%+ off** (Electronics and Home and Kitchen,
+4+ stars), opens a GitHub issue so you can pick which ones to post, then publishes one post at each
+time slot (9 AM, 1 PM, 6 PM Central) to your Instagram Business account. A link-in-bio page on
+GitHub Pages lists the last 24 hours of posts with your affiliate links.
+
+Everything runs on free GitHub Actions. No server, no database.
+
+## Daily routine (about 1 minute)
+
+1. Around 6:30 AM Central you get a GitHub notification: **"Deals for … : pick what to post"**.
+2. Tick the deals you like and press **Close issue** (close as completed).
+3. That's it. Posts go out at the next time slots. Untouched issues expire the next morning.
+
+To skip approval entirely: **Settings → Secrets and variables → Actions → Variables → New variable**,
+name `AUTO_PUBLISH`, value `true`. Delete it (or set `false`) to go back to approving.
+
+## How it works
+
+| Workflow | When | What it does |
+| --- | --- | --- |
+| `daily-deals.yml` | 12:30 UTC daily | Searches Amazon's Creators API, filters, opens the approval issue (or queues directly when auto-publish is on) |
+| `approve.yml` | When an approval issue is closed | Queues the ticked deals |
+| `publish.yml` | Hourly | If a time slot is due, re-checks the price, then posts the next queued deal |
+| `deploy-site.yml` | After the above | Publishes `docs/index.html` (link-in-bio page) to GitHub Pages |
+
+Settings live in [`config.yml`](config.yml): categories, keywords, discount, stars, time slots, hashtags.
+State (queue, history, posted deals) lives in [`data/state.json`](data/state.json) and is committed by the workflows.
+
+## Amazon policy built in
+
+- Captions start with `#ad` and end with "As an Amazon Associate I earn from qualifying purchases."
+- Every price carries a date/time stamp and a "subject to change" notice.
+- Product images are used unedited, straight from Amazon's URL; nothing is stored.
+- Price data is never older than 24 hours: queued deals expire, prices are re-checked before posting,
+  and the bio page drops deals after 24 hours.
+
+## Known limits
+
+- Amazon's API does not return review counts, so "100+ reviews" can't be checked directly.
+  `max_sales_rank` in `config.yml` filters out unpopular items instead, and you see every deal before it posts.
+- The Creators API requires **10 qualifying sales in the past 30 days**. Below that, Amazon may cut
+  API access; the daily job will fail and GitHub will email you.
+- The `searchItems` URL (`https://creatorsapi.amazon/catalog/v1/searchItems`) follows the documented
+  `getItems` pattern; confirm it on the first run.
+
+## Setup
+
+See [SETUP.md](SETUP.md).
+
+## Development
+
+```bash
+pip install -r requirements.txt pytest
+PYTHONPATH=src pytest -q
+```

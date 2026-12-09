@@ -1,0 +1,53 @@
+name: Publish to Instagram
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # hourly; the code only posts when a time slot in config.yml is due
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Post the next queued deal now, even outside a time slot"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dealbot-state
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.save.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Publish next deal
+        env:
+          PYTHONPATH: src
+          AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
+          AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
+          AMAZON_CREDENTIAL_VERSION: ${{ vars.AMAZON_CREDENTIAL_VERSION }}
+          AMAZON_PARTNER_TAG: ${{ secrets.AMAZON_PARTNER_TAG }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python -m dealbot publish ${{ inputs.force && '--force' || '' }}
+      - name: Save state
+        id: save
+        if: always()
+        run: ./scripts/commit-state.sh "Publish $(date -u +%FT%H:%MZ)"
+
+  site:
+    needs: publish
+    if: always() && needs.publish.outputs.changed == 'true'
+    uses: ./.github/workflows/deploy-site.yml
+    permissions:
+      pages: write
+      id-token: write

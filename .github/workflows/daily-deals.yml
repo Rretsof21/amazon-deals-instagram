@@ -1,0 +1,46 @@
+name: Daily deals
+
+on:
+  schedule:
+    - cron: "30 12 * * *"   # 6:30 AM Central (7:30 AM during daylight time)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: dealbot-state
+  cancel-in-progress: false
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Find deals
+        env:
+          PYTHONPATH: src
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH }}
+          AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
+          AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
+          AMAZON_CREDENTIAL_VERSION: ${{ vars.AMAZON_CREDENTIAL_VERSION }}
+          AMAZON_PARTNER_TAG: ${{ secrets.AMAZON_PARTNER_TAG }}
+        run: python -m dealbot find
+      - name: Save state
+        if: always()
+        run: ./scripts/commit-state.sh "Daily deals $(date -u +%F)"
+
+  site:
+    needs: find
+    if: always()
+    uses: ./.github/workflows/deploy-site.yml
+    permissions:
+      pages: write
+      id-token: write

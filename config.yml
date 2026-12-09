@@ -1,0 +1,59 @@
+# Daily Amazon deals -> Instagram pipeline settings.
+# Edit this file on GitHub to change behaviour; no code changes needed.
+
+marketplace: www.amazon.com
+timezone: America/Chicago
+
+# Deals must be at least this % off.
+min_saving_percent: 30
+# Amazon's minReviewsRating filter: only items rated 4 stars or higher.
+min_stars: 4
+# Amazon's API does not return review counts. As a popularity stand-in, skip
+# items whose best-seller rank is worse than this (set to null to turn off).
+max_sales_rank: 50000
+# Skip images taller than Instagram allows (width/height below 0.8).
+min_aspect_ratio: 0.8
+max_aspect_ratio: 1.91
+
+# Don't post the same product again within this many days.
+repeat_cooldown_days: 14
+
+# How many candidate deals go into each morning's approval issue.
+candidates_per_day: 9
+
+# Local times (in `timezone`) when queued posts go out. One post per slot.
+post_slots: ["09:00", "13:00", "18:00"]
+
+# false = every post waits for your approval in a GitHub issue.
+# true  = the top deals are queued and posted automatically.
+# The repo variable AUTO_PUBLISH, if set, overrides this.
+auto_publish: false
+
+categories:
+  - name: Electronics
+    search_index: Electronics
+    hashtags: ["#techdeals", "#electronics", "#gadgets"]
+    keywords:
+      - headphones
+      - bluetooth speaker
+      - phone charger
+      - smart home
+      - laptop accessories
+      - tablet
+      - security camera
+      - smartwatch
+  - name: Home
+    search_index: HomeAndKitchen
+    hashtags: ["#homedeals", "#kitchen", "#homegoods"]
+    keywords:
+      - kitchen gadgets
+      - cookware
+      - vacuum
+      - bedding
+      - storage organizer
+      - coffee maker
+      - air fryer
+      - home decor
+
+# Hashtags added to every post.
+hashtags: ["#amazondeals", "#deals", "#sale", "#amazonfinds"]

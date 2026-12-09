@@ -1,0 +1,33 @@
+name: Queue approved deals
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: dealbot-state
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    if: contains(github.event.issue.labels.*.name, 'deal-approval')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Queue ticked deals
+        env:
+          PYTHONPATH: src
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m dealbot approve --issue ${{ github.event.issue.number }}
+      - name: Save state
+        if: always()
+        run: ./scripts/commit-state.sh "Queue deals from #${{ github.event.issue.number }}"

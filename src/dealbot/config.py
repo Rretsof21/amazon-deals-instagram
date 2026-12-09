@@ -1,0 +1,71 @@
+"""Loads config.yml and environment settings."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass
+class Category:
+    name: str
+    search_index: str
+    keywords: list[str]
+    hashtags: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Config:
+    marketplace: str
+    timezone: str
+    min_saving_percent: int
+    min_stars: int
+    max_sales_rank: int | None
+    min_aspect_ratio: float
+    max_aspect_ratio: float
+    repeat_cooldown_days: int
+    candidates_per_day: int
+    post_slots: list[str]
+    auto_publish: bool
+    categories: list[Category]
+    hashtags: list[str]
+
+
+def _env_bool(name: str) -> bool | None:
+    value = os.environ.get(name, "").strip().lower()
+    if value in ("true", "1", "yes", "on"):
+        return True
+    if value in ("false", "0", "no", "off"):
+        return False
+    return None
+
+
+def load_config(path: Path | None = None) -> Config:
+    raw = yaml.safe_load((path or ROOT / "config.yml").read_text())
+    auto = _env_bool("AUTO_PUBLISH")
+    return Config(
+        marketplace=raw["marketplace"],
+        timezone=raw["timezone"],
+        min_saving_percent=int(raw["min_saving_percent"]),
+        min_stars=int(raw["min_stars"]),
+        max_sales_rank=raw.get("max_sales_rank"),
+        min_aspect_ratio=float(raw.get("min_aspect_ratio", 0.8)),
+        max_aspect_ratio=float(raw.get("max_aspect_ratio", 1.91)),
+        repeat_cooldown_days=int(raw.get("repeat_cooldown_days", 14)),
+        candidates_per_day=int(raw.get("candidates_per_day", 9)),
+        post_slots=list(raw["post_slots"]),
+        auto_publish=auto if auto is not None else bool(raw.get("auto_publish", False)),
+        categories=[Category(**c) for c in raw["categories"]],
+        hashtags=list(raw.get("hashtags", [])),
+    )
+
+
+def require_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise SystemExit(f"Missing required secret/env var: {name}")
+    return value
