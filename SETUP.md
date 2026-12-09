@@ -3,12 +3,11 @@
 Never paste keys into chat or commit them. Every key goes into
 **Settings → Secrets and variables → Actions** in this repo.
 
-## 1. Make the repo public and turn on Pages
+## 1. Turn on GitHub Pages
 
-Free GitHub Pages (your link-in-bio page) needs a public repo. Your secrets stay encrypted and hidden.
+Free GitHub Pages (your link-in-bio page) needs the repo to stay public. Your secrets stay encrypted and hidden.
 
-1. **Settings → General → Danger Zone → Change visibility → Public.**
-2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+**Settings → Pages → Build and deployment → Source: GitHub Actions.**
 
 ## 2. Amazon Creators API credentials
 
