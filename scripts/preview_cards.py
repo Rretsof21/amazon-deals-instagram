@@ -29,7 +29,7 @@ for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 
         photo = None
     if photo is not None:
         try:
-            q = f"Is there a {illustrate.generic_subject(title)} clearly visible in this image? Answer only yes or no."
+            q = illustrate.check_question(title)
             print("  product check answer:", illustrate.ask_vision(photo, q))
         except Exception as exc:
             print("  product check unavailable:", exc)

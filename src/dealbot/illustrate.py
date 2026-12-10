@@ -15,8 +15,8 @@ import requests
 
 MODEL = "@cf/black-forest-labs/flux-1-schnell"
 VISION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"  # llava-1.5 was retired 2026-11-20
-RETRY_HINTS = ("", " Studio-style shot, the product fills most of the frame.",
-               " Simple plain backdrop, the product alone in sharp focus.")
+RETRY_HINTS = ("", " Studio-style shot, the product fills most of the frame, colours exactly as described.",
+               " Simple plain light-gray backdrop, the product alone in sharp focus, true colours and shape.")
 SCENES = {
     "home tech": "on a tidy pastel kitchen counter or shelf",
     "gadgets": "on a clean pastel desk setup",
@@ -105,16 +105,84 @@ def generic_subject(title: str) -> str:
     return " ".join(keep[:8]) or title
 
 
+# Colour names as Amazon writes them -> plain colours an image model draws reliably.
+COLORS = {
+    "rose gold": "rose gold", "space gray": "dark space gray", "space grey": "dark space gray",
+    "shadow grey": "dark charcoal gray", "shadow gray": "dark charcoal gray", "french gray": "light warm gray",
+    "french grey": "light warm gray", "midnight blue": "midnight navy blue", "glacier blue": "pale icy blue",
+    "lunar white": "soft white", "sage green": "sage green", "matte black": "matte black", "jet black": "black",
+    "graphite": "dark graphite gray", "charcoal": "charcoal gray", "gunmetal": "gunmetal gray", "titanium": "titanium silver",
+    "black": "black", "white": "white", "grey": "gray", "gray": "gray", "silver": "silver", "gold": "gold",
+    "blue": "blue", "navy": "navy blue", "red": "red", "green": "green", "pink": "pink", "purple": "purple",
+    "beige": "beige", "brown": "brown", "orange": "orange", "yellow": "yellow", "teal": "teal", "cream": "cream",
+    "slate": "dark slate gray", "obsidian": "black", "onyx": "black", "midnight": "dark midnight blue",
+    "porcelain": "off-white", "ivory": "ivory", "sand": "sandy beige", "coral": "coral", "mint": "mint green",
+    "lavender": "lavender", "lilac": "lilac", "olive": "olive green", "burgundy": "burgundy", "copper": "copper",
+    "clear": "transparent", "transparent": "transparent", "wood": "natural wood", "walnut": "walnut wood",
+}
+_COLOR_RE = re.compile(r"\b(" + "|".join(sorted(map(re.escape, COLORS), key=len, reverse=True)) + r")\b", re.I)
+# What specific products look like (the brand is never drawn, but its shape is).
+SHAPES = {
+    "fitbit sense": "a rounded-square (squircle) touchscreen face and a slim sport band",
+    "fitbit versa": "a rounded-square (squircle) touchscreen face and a slim sport band",
+    "fitbit charge": "a slim band with a narrow rectangular screen",
+    "fitbit inspire": "a slim band with a small narrow rectangular screen",
+    "apple watch": "a rectangular face with rounded corners and a slim band",
+    "garmin venu": "a round watch face and a sport band", "garmin forerunner": "a round watch face with buttons",
+    "galaxy watch": "a round watch face", "pixel watch": "a domed round watch face",
+    "echo spot": "a round dome shape with a half-moon screen on the front",
+    "echo dot": "a small fabric-covered sphere", "echo show": "a slanted screen on a fabric-covered base",
+    "bose soundlink max": "a wide rectangular boxy body, fabric grille and a rope carry handle",
+    "bose soundlink flex": "a flat rounded-rectangle body and a strap loop",
+    "jbl clip": "an oval puck body with an integrated carabiner clip", "jbl flip": "a horizontal cylinder body",
+    "jbl charge": "a large horizontal cylinder body", "airpods pro": "small white earbuds with short stems and a white case",
+    "airpods": "small white earbuds with stems", "kindle": "a slim tablet with a paper-like screen and thin bezels",
+}
+_SHAPE_WORDS = re.compile(r"\b(square|rectangular|round|circular|oval|slim|compact|mini|foldable|cylindrical|flat)\b", re.I)
+
+
+def attributes(title: str) -> tuple[str, str]:
+    """(colour, shape) read from the title or description, '' when unknown."""
+    low = title.lower()
+    colors = list(dict.fromkeys(COLORS[m.group(1).lower()] for m in _COLOR_RE.finditer(low)))
+    # "Shadow Grey/Graphite" -> both describe one product; keep at most two
+    color = " and ".join(colors[:2])
+    shape = next((v for k, v in SHAPES.items() if k in low), "")
+    if not shape:
+        words = list(dict.fromkeys(w.lower() for w in _SHAPE_WORDS.findall(low)))
+        shape = f"a {' '.join(words)} shape" if words else ""
+    return color, shape
+
+
 def build_prompt(title: str, category: str) -> str:
     subject = generic_subject(title)
-    scene = SCENES.get(category.lower(), "in a bright pastel setting")
-    # Stylized, clearly-illustrated look: Instagram limits reach of unlabeled photo-realistic AI.
-    return (f"A {subject}. Stylized 3D illustration, soft clay render, playful modern tech style: "
+    color, shape = attributes(title)
+    scene = SCENES.get(category.lower(), "in a bright, softly lit setting")
+    look = " ".join(x for x in (color, subject) if x)
+    detail = []
+    if color:
+        detail.append(f"The product's colour is exactly {color}; keep the product itself {color}, "
+                      "do not recolour it to match the background.")
+    if shape:
+        detail.append(f"It has {shape}.")
+    # Accurate 3D product render: true shape and colour, but still clearly a render, not a photo.
+    return (f"A {look}{', with ' + shape if shape else ''}. Accurate, true-to-life 3D product render: "
             f"the {subject} is the main subject, large and centered in the upper half of the frame, "
-            f"{scene}, simple rounded shapes, soft studio lighting, gentle shadows, "
-            "vibrant pastel colors with a teal and coral accent, clean and uncluttered, not a photograph. "
-            "Calm empty space below the product. Generic unbranded design. "
+            f"{scene}, soft studio lighting, gentle shadows, softly blurred neutral background. "
+            + " ".join(detail) +
+            " Calm empty space below the product. Generic unbranded design. "
             "Absolutely no text, letters, words, logos, labels or brand marks anywhere. No people.")
+
+
+def check_question(title: str) -> str:
+    subject = generic_subject(title)
+    color, shape = attributes(title)
+    parts = [f"it clearly shows a {subject}"]
+    if color:
+        parts.append(f"the {subject} itself is mainly {color}")
+    if shape:
+        parts.append(f"it has {shape}")
+    return "Answer yes only if " + ", and ".join(parts) + ". Otherwise answer no. Answer only yes or no."
 
 
 def _run(http, model: str, payload: dict) -> dict:
@@ -146,10 +214,10 @@ def ask_vision(img, question: str, session=None) -> str:
     return str(result.get("description") or result.get("response") or "").strip()
 
 
-def shows_product(http, img, subject: str) -> bool:
-    """Ask a small vision model whether the picture really shows the product. Fails open."""
+def shows_product(http, img, title: str) -> bool:
+    """Ask a vision model whether the picture shows the product in the right colour and shape. Fails open."""
     try:
-        answer = ask_vision(img, f"Is there a {subject} clearly visible in this image? Answer only yes or no.", http)
+        answer = ask_vision(img, check_question(title), http)
     except Exception:
         return True
     return not answer.lower().startswith("no")
@@ -175,6 +243,6 @@ def generate(title: str, category: str, session: requests.Session | None = None,
         if not b64:
             raise IllustrationError("Cloudflare AI response had no image")
         img = Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
-        if not check or shows_product(http, img, subject):
+        if not check or shows_product(http, img, title):
             return img
     raise IllustrationError(f"AI images didn't show the {subject} after {attempts} tries")

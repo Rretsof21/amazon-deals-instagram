@@ -1,4 +1,4 @@
 # Edit and push to re-render previews (title | NN% | category). The first line also gets a Reel preview.
-Mini pocket projector | 35% | Gadgets
-Smart bird feeder with camera | 40% | Home tech
-Magnetic levitating desk lamp | 30% | Home tech
+Fitbit Sense 2 Health and Fitness Smartwatch - Shadow Grey/Graphite | 30% | Gadgets
+Garmin Venu 3 Smartwatch, Slate | 30% | Gadgets
+Bose SoundLink Max Portable Speaker, Black | 30% | Gadgets

@@ -873,3 +873,19 @@ def test_drafts_in_queue_comment(cfg, state, tmp_path, monkeypatch):
     text = gh.comments[-1][1]
     assert "Ready-to-paste drafts" in text and "**Reddit**" in text and "Collab DM" in text
     assert "rretsof21.github.io/amazon-deals-instagram" in text and "commission" in text
+
+
+def test_illustration_keeps_true_colour_and_shape():
+    from dealbot import illustrate
+    title = "Fitbit Sense 2 Health and Fitness Smartwatch - Shadow Grey/Graphite"
+    color, shape = illustrate.attributes(title)
+    assert "gray" in color and "graphite" in color
+    assert "rounded-square" in shape
+    prompt = illustrate.build_prompt(title, "Gadgets")
+    assert "smartwatch" in prompt and "do not recolour" in prompt
+    assert "teal" not in prompt and "gold" not in prompt
+    question = illustrate.check_question(title)
+    assert "gray" in question and "rounded-square" in question
+    # Unknown colour or shape: the prompt and question stay plain
+    assert illustrate.attributes("Smart bird feeder with camera")[0] == ""
+    assert "slate" in illustrate.attributes("Garmin Venu 3 Smartwatch, Slate")[0]
