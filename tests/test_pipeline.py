@@ -493,3 +493,14 @@ def test_morning_guard_handles_daylight_saving(cfg, state):
     assert cli.morning_due(cfg, state, summer_12)       # 7 AM CDT
     state["pending"] = {"issue_number": 1, "created_at": summer_12.isoformat(), "manual": True}
     assert not cli.morning_due(cfg, state, summer_13)   # 8 AM CDT, already opened today
+
+
+def test_already_posted_deal_is_not_reposted(cfg, state, monkeypatch):
+    monkeypatch.setattr(cli, "image_ready", lambda url: True)
+    deal = {"asin": "mabc", "title": "Frame", "category": "Home", "source": "manual",
+            "url": "https://amzn.to/x", "image_url": "https://x/y.jpg", "found_at": NOW.isoformat()}
+    state["queue"] = [dict(deal), dict(deal, asin="mdef", title="Spot")]
+    state["posted"] = [dict(deal, posted_at=NOW.isoformat())]
+    ig = FakeInstagram()
+    rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None, force=True)
+    assert rec["title"] == "Spot" and len(ig.posts) == 1 and state["queue"] == []

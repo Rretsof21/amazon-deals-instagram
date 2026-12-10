@@ -232,8 +232,12 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
     if len(fresh) != len(state["queue"]):
         log(f"Dropped {len(state['queue']) - len(fresh)} stale queued deals")
     state["queue"] = fresh
+    posted_ids = {p["asin"] for p in state["posted"]}
     while state["queue"]:
         deal = state["queue"].pop(0)
+        if deal["asin"] in posted_ids:
+            log(f"Skipping {deal['asin']}: already posted")
+            continue
         if deal.get("source") == "manual":
             if not image_ready(deal["image_url"]):
                 state["queue"].insert(0, deal)
@@ -309,6 +313,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--issue", type=int, required=True)
     pp = sub.add_parser("publish")
     pp.add_argument("--force", action="store_true", help="post now even if no slot is due")
+    pp.add_argument("--count", type=int, default=1, help="with --force: post this many queued deals")
     sub.add_parser("site")
     sub.add_parser("check-instagram")
     sub.add_parser("check-illustration")
@@ -348,7 +353,10 @@ def main(argv: list[str] | None = None) -> None:
         elif args.cmd == "publish":
             needs_api = any(d.get("source", "api") == "api" for d in state["queue"])
             api = amazon_from_env(cfg) if needs_api else None
-            cmd_publish(cfg, state, api, instagram_from_env(), now, force=args.force)
+            ig = instagram_from_env()
+            for _ in range(max(1, args.count) if args.force else 1):
+                if not cmd_publish(cfg, state, api, ig, now, force=args.force):
+                    break
     finally:
         manual.cleanup_cards(state)
         build_site(state, now, cfg.timezone)

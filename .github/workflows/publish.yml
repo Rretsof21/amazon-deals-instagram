@@ -9,6 +9,10 @@ on:
         description: "Post the next queued deal now, even outside a time slot"
         type: boolean
         default: false
+      count:
+        description: "With force: how many queued deals to post (one after another)"
+        type: number
+        default: 1
 
 permissions:
   contents: write
@@ -24,6 +28,8 @@ jobs:
       changed: ${{ steps.save.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # latest state, not the commit that queued this run
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -38,7 +44,7 @@ jobs:
           AMAZON_PARTNER_TAG: ${{ secrets.AMAZON_PARTNER_TAG }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-        run: python -m dealbot publish ${{ inputs.force && '--force' || '' }}
+        run: python -m dealbot publish ${{ inputs.force && format('--force --count {0}', inputs.count || 1) || '' }}
       - name: Save state
         id: save
         if: always()
