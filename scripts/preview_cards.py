@@ -1,0 +1,28 @@
+"""Render sample cards for the titles in previews/request.txt (one per line: title | NN% | category).
+Writes previews/*.jpg. Used to preview the look without posting anything."""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from dealbot import design, illustrate  # noqa: E402
+
+out = Path("previews")
+for old in out.glob("*.jpg"):
+    old.unlink()
+for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 1):
+    if not line.strip() or line.startswith("#"):
+        continue
+    parts = [p.strip() for p in line.split("|")]
+    title, pct, cat = (parts + ["", "", "Electronics"])[:3]
+    deal = {"asin": f"preview{n}-" + re.sub(r"[^a-z0-9]+", "-", title.lower())[:30].strip("-"),
+            "title": title, "category": cat or "Electronics"}
+    if pct.rstrip("%").isdigit():
+        deal["percent_off"] = int(pct.rstrip("%"))
+    print(f"{title}: subject = {illustrate.generic_subject(title)!r}")
+    try:
+        photo = illustrate.generate(title, deal["category"])
+    except Exception as exc:
+        print(f"  illustration failed, text graphic used: {exc}")
+        photo = None
+    print("  saved", design.save(deal, out, photo))
