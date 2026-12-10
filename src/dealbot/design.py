@@ -131,7 +131,8 @@ def _bottom_block(img, deal: dict, eyebrow_color=YELLOW, illustrated: bool = Fal
     title_y = cta_y - 40 - line_h * len(lines)
     eyebrow_y = title_y - 58
     cat = deal.get("category") or "Deal"
-    eyebrow = "TODAY'S DEAL" if cat.lower() == "deal" else f"TODAY'S DEAL  ·  {cat.upper()}"
+    head = f"DEAL #{deal['deal_no']}" if deal.get("deal_no") else "TODAY'S DEAL"
+    eyebrow = head if cat.lower() == "deal" else f"{head}  ·  {cat.upper()}"
     _spaced(d, (MARGIN, eyebrow_y), eyebrow, font("SemiBold", 30), eyebrow_color)
     y = title_y
     for line in lines:

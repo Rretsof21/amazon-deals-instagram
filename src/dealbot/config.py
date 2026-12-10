@@ -37,6 +37,7 @@ class Config:
     hashtags: list[str]
     instagram_handle: str = ""
     morning_hour: int = 7
+    reel_slot: str = ""
 
 
 def _env_bool(name: str) -> bool | None:
@@ -72,6 +73,7 @@ def load_config(path: Path | None = None) -> Config:
         hashtags=list(raw.get("hashtags", [])),
         instagram_handle=str(raw.get("instagram_handle", "") or "").lstrip("@"),
         morning_hour=int(raw.get("morning_hour", 7)),
+        reel_slot=str(raw.get("reel_slot", "") or ""),
     )
 
 

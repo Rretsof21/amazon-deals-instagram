@@ -13,6 +13,10 @@ on:
         description: "With force: how many queued deals to post (one after another)"
         type: number
         default: 1
+      reel:
+        description: "With force: post the first deal as a Reel (video)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -44,7 +48,7 @@ jobs:
           AMAZON_PARTNER_TAG: ${{ secrets.AMAZON_PARTNER_TAG }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-        run: python -m dealbot publish ${{ inputs.force && format('--force --count {0}', inputs.count || 1) || '' }}
+        run: python -m dealbot publish ${{ inputs.force && format('--force --count {0}', inputs.count || 1) || '' }} ${{ inputs.force && inputs.reel && '--reel' || '' }}
       - name: Save state
         id: save
         if: always()

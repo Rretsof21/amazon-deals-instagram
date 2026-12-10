@@ -17,6 +17,16 @@ Everything runs on free GitHub Actions. No server, no database.
 **Switching to the API later:** Settings → Secrets and variables → Actions → **Variables** → New variable,
 name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in `config.yml`.)
 
+### Posts, Reels and captions
+
+- Every deal gets a permanent **deal number**. It's on the graphic ("DEAL #12"), in the caption
+  ("Link in bio, deal #12") and on the link-in-bio page, so people can find the right product.
+- Captions are short and automatic: `#ad`, % off and what the item is, the deal number, the
+  Associates disclosure and up to 5 hashtags (Instagram's limit).
+- One post a day (the `reel_slot` in `config.yml`, 1 PM by default) goes out as a 7-second **Reel**:
+  the illustration slowly zooms in and the % badge pops in. Silent, made free with ffmpeg on GitHub.
+  If a Reel fails, the image is posted instead. To try one now: Publish → Run workflow → force + reel.
+
 ### Manual mode routine
 
 1. At **7 AM Central** every day an issue appears: **"☀️ Deals for … : your morning checklist"**.

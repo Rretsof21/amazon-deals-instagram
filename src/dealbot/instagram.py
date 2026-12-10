@@ -1,4 +1,4 @@
-"""Publishes a single image post through the Instagram Graph API (Facebook Login)."""
+"""Publishes image posts and Reels through the Instagram Graph API (Facebook Login)."""
 from __future__ import annotations
 
 import time
@@ -41,6 +41,30 @@ class Instagram:
             time.sleep(self.poll_seconds)
         else:
             raise InstagramError(f"Media container {container} not ready after waiting")
+        return self._call("POST", f"{self.ig_user_id}/media_publish", creation_id=container)["id"]
+
+    def _wait(self, container: str, tries: int, label: str) -> None:
+        for _ in range(tries):
+            status = self._call("GET", container, fields="status_code").get("status_code")
+            if status == "FINISHED":
+                return
+            if status in ("ERROR", "EXPIRED"):
+                detail = self._call("GET", container, fields="status").get("status", "")
+                raise InstagramError(f"{label} container {container} failed: {status} {detail}".strip())
+            time.sleep(self.poll_seconds)
+        raise InstagramError(f"{label} container {container} not ready after waiting")
+
+    def publish_reel(self, video_path, caption: str) -> str:
+        """Uploads the MP4 directly (resumable upload), so no public video URL is needed."""
+        data = open(video_path, "rb").read()
+        made = self._call("POST", f"{self.ig_user_id}/media", media_type="REELS", upload_type="resumable",
+                          caption=caption, share_to_feed="true")
+        container, upload_uri = made["id"], made.get("uri") or f"https://rupload.facebook.com/ig-api-upload/v26.0/{made['id']}"
+        resp = self.http.post(upload_uri, data=data, timeout=300, headers={
+            "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(len(data))})
+        if resp.status_code >= 400:
+            raise InstagramError(f"Reel upload failed ({resp.status_code}): {resp.text[:300]}")
+        self._wait(container, tries=60, label="Reel")  # video processing can take a few minutes
         return self._call("POST", f"{self.ig_user_id}/media_publish", creation_id=container)["id"]
 
     def permalink(self, media_id: str) -> str | None:

@@ -5,10 +5,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from dealbot import design, illustrate  # noqa: E402
+from dealbot import design, illustrate, reel  # noqa: E402
+from dealbot.captions import build_manual_caption  # noqa: E402
 
 out = Path("previews")
-for old in out.glob("*.jpg"):
+for old in list(out.glob("*.jpg")) + list(out.glob("*.mp4")):
     old.unlink()
 for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 1):
     if not line.strip() or line.startswith("#"):
@@ -31,4 +32,8 @@ for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 
             print("  product check answer:", illustrate.ask_vision(photo, q))
         except Exception as exc:
             print("  product check unavailable:", exc)
+    deal["deal_no"] = 100 + n
     print("  saved", design.save(deal, out, photo))
+    print("  caption:\n    " + build_manual_caption(deal, ["#amazondeals", "#deals"]).replace("\n", "\n    "))
+    if not list(out.glob("*.mp4")):
+        print("  reel", reel.make_reel(deal, out / f"{deal['asin']}.mp4", photo))

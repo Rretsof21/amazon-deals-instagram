@@ -88,7 +88,7 @@ def build_site(state: dict, now: datetime, tz: str, path: Path = PAGE_PATH) -> i
         return datetime.fromisoformat(p["posted_at"]) >= now - timedelta(hours=hours)
     live = [p for p in state.get("posted", []) if live_for(p)]
     live.sort(key=lambda p: p["posted_at"], reverse=True)
-    cards = "\n".join(_card(len(live) - i, d, tz) for i, d in enumerate(live)) or \
+    cards = "\n".join(_card(d.get("deal_no") or len(live) - i, d, tz) for i, d in enumerate(live)) or \
         '<p class="empty">New deals are posted every day. Check back soon!</p>'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(TEMPLATE.format(disclosure=escape(DISCLOSURE), cards=cards))

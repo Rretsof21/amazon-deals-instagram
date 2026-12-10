@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import os
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
@@ -84,6 +85,17 @@ def morning_due(cfg: Config, state: dict, now: datetime) -> bool:
     return True
 
 
+def number_deals(state: dict, deals: list[dict]) -> None:
+    """Give each newly queued deal a permanent number shown on the card, caption and bio page."""
+    if "deal_counter" not in state:
+        seen = [d.get("deal_no") or 0 for d in state.get("posted", []) + state.get("queue", [])]
+        state["deal_counter"] = max(seen + [len(state.get("posted", []))])
+    for d in deals:
+        if not d.get("deal_no"):
+            state["deal_counter"] += 1
+            d["deal_no"] = state["deal_counter"]
+
+
 def cmd_find_manual(cfg: Config, state: dict, gh, now: datetime, log=print) -> None:
     """Open the morning checklist issue. Links left in yesterday's open issue are queued first."""
     prune(state, now)
@@ -137,6 +149,7 @@ def cmd_find(cfg: Config, state: dict, api, gh, now: datetime, log=print) -> Non
         queued_asins = {d["asin"] for d in state["queue"]}
         picks = [d for d in deals_mod.pick_balanced(found, len(cfg.post_slots) * 2)
                  if d["asin"] not in queued_asins][: len(cfg.post_slots)]
+        number_deals(state, picks)
         state["queue"].extend(picks)
         log(f"Auto-publish on: queued {len(picks)} deals")
         return
@@ -173,6 +186,7 @@ def cmd_approve(cfg: Config, state: dict, gh, issue_number: int, now: datetime, 
     by_asin = {d["asin"]: d for d in pending["deals"]}
     queued = {d["asin"] for d in state["queue"]}
     picks = [by_asin[a] for a in checked if a in by_asin and a not in queued]
+    number_deals(state, picks)
     state["queue"].extend(picks)
     if picks:
         slots = ", ".join(cfg.post_slots)
@@ -193,11 +207,14 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
     queued = {d["asin"] for d in state["queue"]}
     picks = [d for d in picks if d["asin"] not in queued]
     use_ai = illustrate.configured()
+    number_deals(state, picks)
     for d in picks:
         made = False
         if use_ai and d["title"] != manual.DEFAULT_TITLE:
             try:
-                manual.make_photo_card(d, illustrate.generate(d["title"], d["category"]))
+                photo = illustrate.generate(d["title"], d["category"])
+                manual.make_photo_card(d, photo)
+                manual.save_photo(d, photo)
                 made = True
             except Exception as exc:
                 problems.append(f"Illustration failed for '{d['title'][:40]}', used a text graphic: {exc}")
@@ -219,8 +236,10 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
 
 
 # ---------------------------------------------------------------- publish
-def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, force: bool = False) -> dict | None:
+def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, force: bool = False,
+                reel: bool | None = None) -> dict | None:
     slot = due_slot(cfg, state, now)
+    as_reel = reel if reel is not None else bool(slot and slot == cfg.reel_slot)
     if not slot and not force:
         log("No posting slot due right now.")
         return None
@@ -246,6 +265,11 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
             cat = next((c for c in cfg.categories if c.name == deal["category"]), None)
             caption = build_manual_caption(deal, (cat.hashtags if cat else []) + cfg.hashtags, now, cfg.timezone)
             try:
+                if as_reel:
+                    try:
+                        return _record_reel(cfg, state, ig, deal, caption, slot, now, log)
+                    except Exception as exc:
+                        log(f"Reel failed ({exc}); posting the image instead.")
                 return _record_post(cfg, state, ig, deal, caption, slot, now, log)
             except Exception:
                 state["queue"].insert(0, deal)  # keep it for the next try
@@ -288,10 +312,22 @@ def image_ready(url: str) -> bool:
         return False
 
 
-def _record_post(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: str | None,
+def _record_reel(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: str | None,
                  now: datetime, log) -> dict:
-    media_id = ig.publish_image(deal["image_url"], caption)
-    record = {**deal, "posted_at": now.isoformat(), "media_id": media_id,
+    import tempfile
+    from . import reel as reel_mod
+    with tempfile.TemporaryDirectory() as tmp:
+        path = reel_mod.make_reel(deal, Path(tmp) / f"{deal['asin']}.mp4", manual.load_photo(deal))
+        log(f"Rendered Reel ({path.stat().st_size // 1024} KB)")
+        media_id = ig.publish_reel(path, caption)
+    return _record_post(cfg, state, ig, deal, caption, slot, now, log, media_id=media_id, media_type="REELS")
+
+
+def _record_post(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: str | None,
+                 now: datetime, log, media_id: str | None = None, media_type: str = "IMAGE") -> dict:
+    if media_id is None:
+        media_id = ig.publish_image(deal["image_url"], caption)
+    record = {**deal, "posted_at": now.isoformat(), "media_id": media_id, "media_type": media_type,
               "permalink": ig.permalink(media_id), "caption": caption}
     state["posted"].append(record)
     state["history"][deal["asin"]] = now.isoformat()
@@ -314,6 +350,7 @@ def main(argv: list[str] | None = None) -> None:
     pp = sub.add_parser("publish")
     pp.add_argument("--force", action="store_true", help="post now even if no slot is due")
     pp.add_argument("--count", type=int, default=1, help="with --force: post this many queued deals")
+    pp.add_argument("--reel", action="store_true", help="with --force: post the first deal as a Reel")
     sub.add_parser("site")
     sub.add_parser("check-instagram")
     sub.add_parser("check-illustration")
@@ -359,8 +396,9 @@ def main(argv: list[str] | None = None) -> None:
             needs_api = any(d.get("source", "api") == "api" for d in state["queue"])
             api = amazon_from_env(cfg) if needs_api else None
             ig = instagram_from_env()
-            for _ in range(max(1, args.count) if args.force else 1):
-                if not cmd_publish(cfg, state, api, ig, now, force=args.force):
+            for n in range(max(1, args.count) if args.force else 1):
+                reel = True if (args.force and args.reel and n == 0) else None
+                if not cmd_publish(cfg, state, api, ig, now, force=args.force, reel=reel):
                     break
     finally:
         manual.cleanup_cards(state)

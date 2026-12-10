@@ -23,42 +23,47 @@ def price_timestamp(now: datetime, tz: str) -> str:
     return f"{local.strftime('%b')} {local.day}, {local.year} {hour} {local.tzname()}"
 
 
+MAX_HASHTAGS = 5  # Instagram's limit per post
+
+
+def _tags(hashtags: list[str]) -> str:
+    return " ".join(list(dict.fromkeys(hashtags))[:MAX_HASHTAGS])
+
+
+def _keyword(deal: dict) -> str:
+    """What the item is, in plain search words ("wireless over-ear headphones")."""
+    from .illustrate import product_type
+    kind = product_type(deal.get("title", ""))
+    return kind[:1].upper() + kind[1:] if kind else short_title(deal["title"], 80)
+
+
+def _deal_line(deal: dict) -> str:
+    return f"Link in bio, deal #{deal['deal_no']}" if deal.get("deal_no") else "Link in bio"
+
+
 def build_manual_caption(deal: dict, hashtags: list[str], now: datetime | None = None,
                          tz: str = "America/Chicago") -> str:
-    """No dollar prices: Amazon only allows those when they come from its API.
-    A % off you entered is shown with a timestamp, since promotions end."""
-    tags = " ".join(dict.fromkeys(hashtags))
+    """Short caption: keyword line, #ad + deal number, % with timestamp, disclosure, up to 5 tags.
+    No dollar prices: Amazon only allows those when they come from its API."""
     pct = deal.get("percent_off")
-    head = f"#ad {pct}% OFF: " if pct else "#ad Deal alert: "
-    when = f" as of {price_timestamp(now, tz)}" if (pct and now) else ""
-    body = (f"{pct}% off on Amazon{when}. Tap the link in our bio to see today's price."
-            if pct else "Marked down on Amazon right now. Tap the link in our bio to see today's price.")
-    lines = [
-        f"{head}{short_title(deal['title'], 150)}",
-        "",
-        body,
-        "",
-        "Discounts can end at any time, so check Amazon for the current price.",
-        DISCLOSURE,
-        "",
-        tags,
-    ]
+    head = f"#ad {pct}% off: {_keyword(deal)}" if pct else f"#ad Deal alert: {_keyword(deal)}"
+    lines = [head, _deal_line(deal)]
+    if pct and now:
+        lines.append(f"{pct}% off as of {price_timestamp(now, tz)}. Deals can end anytime.")
+    else:
+        lines.append("Check Amazon for today's price.")
+    lines += [DISCLOSURE, "", _tags(hashtags)]
     return "\n".join(lines).strip()[:2200]
 
 
 def build_caption(deal: dict, now: datetime, tz: str, hashtags: list[str]) -> str:
     was = f" (was {deal['was']})" if deal.get("was") else ""
-    tags = " ".join(dict.fromkeys(hashtags))  # de-duplicate, keep order
     lines = [
-        f"#ad {deal['percent_off']}% OFF: {short_title(deal['title'])}",
-        "",
-        f"Now {deal['price']}{was} on Amazon.",
-        "Tap the link in our bio to shop this deal.",
-        "",
-        f"Price accurate as of {price_timestamp(now, tz)} and subject to change.",
+        f"#ad {deal['percent_off']}% off: {_keyword(deal)}",
+        _deal_line(deal),
+        f"Now {deal['price']}{was}. Price as of {price_timestamp(now, tz)}, subject to change.",
         DISCLOSURE,
         "",
-        tags,
+        _tags(hashtags),
     ]
-    caption = "\n".join(lines).strip()
-    return caption[:2200]  # Instagram caption limit
+    return "\n".join(lines).strip()[:2200]  # Instagram caption limit

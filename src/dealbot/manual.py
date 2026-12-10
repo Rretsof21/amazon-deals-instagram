@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from .config import ROOT
 
 CARDS_DIR = ROOT / "docs" / "cards"
+PHOTOS_DIR = ROOT / "data" / "photos"  # raw illustrations, kept for Reels until posted
 EXAMPLE_LINK = "https://amzn.to/EXAMPLE"
 AMAZON_HOSTS = ("amazon.com", "amzn.to", "amzn.com", "a.co", "link.amazon")
 SHORT_HOSTS = ("amzn.to", "a.co", "link.amazon")
@@ -231,7 +232,26 @@ def card_url(repo: str, deal_id: str, branch: str = "main") -> str:
 
 def cleanup_cards(state: dict, out_dir: Path = CARDS_DIR) -> None:
     keep = {d["asin"] for d in state.get("queue", []) + state.get("posted", [])}
+    queued = {d["asin"] for d in state.get("queue", [])}
+    if PHOTOS_DIR.exists():
+        for f in PHOTOS_DIR.glob("*.jpg"):
+            if f.stem not in queued:
+                f.unlink()
     if out_dir.exists():
         for f in out_dir.glob("*.jpg"):
             if f.stem not in keep:
                 f.unlink()
+
+
+def save_photo(deal: dict, photo, out_dir: Path | None = None) -> Path:
+    out_dir = out_dir or PHOTOS_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{deal['asin']}.jpg"
+    photo.convert("RGB").save(path, "JPEG", quality=90)
+    return path
+
+
+def load_photo(deal: dict, out_dir: Path | None = None):
+    from PIL import Image
+    path = (out_dir or PHOTOS_DIR) / f"{deal['asin']}.jpg"
+    return Image.open(path).convert("RGB") if path.exists() else None

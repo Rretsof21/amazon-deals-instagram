@@ -36,6 +36,8 @@ candidates_per_day: 9
 
 # Local times (in `timezone`) when queued posts go out. One post per slot.
 post_slots: ["09:00", "13:00", "18:00"]
+# Which slot posts a Reel (animated version of the card) instead of an image. "" = no Reels.
+reel_slot: "13:00"
 
 # false = every post waits for your approval in a GitHub issue.
 # true  = the top deals are queued and posted automatically.

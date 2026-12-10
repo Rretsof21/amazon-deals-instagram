@@ -77,6 +77,11 @@ class FakeGitHub:
 class FakeInstagram:
     def __init__(self):
         self.posts = []
+        self.reels = []
+
+    def publish_reel(self, path, caption):
+        self.reels.append((path.stat().st_size, caption))
+        return f"reel{len(self.reels)}"
 
     def publish_image(self, url, caption):
         self.posts.append((url, caption))
@@ -134,12 +139,15 @@ def test_cooldown_skips_recent_posts(cfg):
 def test_caption_has_required_parts(cfg):
     d = deals.parse_item(item("B000000001", 45), "Electronics")
     cap = build_caption(d, NOW, cfg.timezone, ["#deals"])
-    assert cap.startswith("#ad 45% OFF")
+    d["deal_no"] = 7
+    cap = build_caption(d, NOW, cfg.timezone, ["#a", "#b", "#c", "#d", "#e", "#f", "#a"])
+    assert cap.startswith("#ad 45% off")
     assert "Now $20.00 (was $40.00)" in cap
     assert "Dec 9, 2026 9:10 AM CST" in cap
     assert "subject to change" in cap
     assert DISCLOSURE in cap
-    assert "link in our bio" in cap
+    assert "Link in bio, deal #7" in cap
+    assert cap.splitlines()[-1] == "#a #b #c #d #e"  # max 5 hashtags
 
 
 def test_issue_round_trip():
@@ -170,7 +178,7 @@ def test_full_flow_with_approval(cfg, state, tmp_path):
     # 9:10 AM: slot due. First queued deal dropped below 30% on re-check, so the next one posts.
     rec = cli.cmd_publish(cfg, state, api, ig, NOW, log=lambda *_: None)
     assert rec["asin"] == "B000000001"
-    assert "44% OFF" in ig.posts[0][1] and "$22.00" in ig.posts[0][1]
+    assert "44% off" in ig.posts[0][1] and "$22.00" in ig.posts[0][1]
     assert state["slots_done"]["2026-12-09"] == ["09:00"]
     # Same hour again: nothing due.
     assert cli.cmd_publish(cfg, state, api, ig, NOW + timedelta(minutes=50), log=lambda *_: None) is None
@@ -298,7 +306,7 @@ https://example.com/x | Not Amazon | Home
 
 def test_manual_caption_has_no_price(cfg):
     cap = build_manual_caption({"title": "Ninja Air Fryer", "category": "Home"}, ["#deals"])
-    assert cap.startswith("#ad Deal alert: Ninja Air Fryer")
+    assert cap.startswith("#ad Deal alert: Air fryer")
     assert "$" not in cap and "%" not in cap
     assert DISCLOSURE in cap
 
@@ -411,6 +419,7 @@ def test_ai_illustration_card(cfg, state, tmp_path, monkeypatch):
     from dealbot import illustrate
     monkeypatch.setattr(manual.make_card, "__defaults__", (tmp_path,))
     monkeypatch.setattr(manual.make_photo_card, "__defaults__", (tmp_path,))
+    monkeypatch.setattr(manual, "PHOTOS_DIR", tmp_path / "photos")
     monkeypatch.setattr(illustrate, "configured", lambda: True)
     prompts = []
 
@@ -521,7 +530,7 @@ def test_description_and_discount(cfg):
     ]
     assert "150%" in problems[0]
     cap = build_manual_caption(deals[0], ["#deals"], NOW, cfg.timezone)
-    assert cap.startswith("#ad 35% OFF: Ninja") and "as of Dec 9, 2026 9:10 AM CST" in cap and "$" not in cap
+    assert cap.startswith("#ad 35% off: Air fryer") and "as of Dec 9, 2026 9:10 AM CST" in cap and "$" not in cap
 
 
 def test_morning_guard_handles_daylight_saving(cfg, state):
@@ -544,3 +553,56 @@ def test_already_posted_deal_is_not_reposted(cfg, state, monkeypatch):
     ig = FakeInstagram()
     rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None, force=True)
     assert rec["title"] == "Spot" and len(ig.posts) == 1 and state["queue"] == []
+
+
+def test_deal_numbers_card_caption_site(cfg, state, tmp_path, monkeypatch):
+    monkeypatch.setattr(manual, "CARDS_DIR", tmp_path)
+    monkeypatch.setattr(manual.make_card, "__defaults__", (tmp_path,))
+    monkeypatch.setattr(cli, "image_ready", lambda url: True)
+    state["posted"] = [{"asin": "old", "title": "x", "posted_at": NOW.isoformat()}] * 4
+    gh = FakeGitHub()
+    cli.cmd_find_manual(cfg, state, gh, NOW, log=lambda *_: None)
+    gh.issues[1]["body"] += "\nhttps://amzn.to/A1 | Ninja Air Fryer | 35% | Home\nhttps://amzn.to/B2 | Lamp | Home\n"
+    gh.issues[1].update(state="closed", state_reason="completed")
+    cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
+    assert [d["deal_no"] for d in state["queue"]] == [5, 6]
+    state["posted"] = []
+    ig = FakeInstagram()
+    rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None, force=True)
+    assert "Link in bio, deal #5" in rec["caption"] and rec["caption"].startswith("#ad 35% off: Air fryer")
+    page = tmp_path / "index.html"
+    build_site(state, NOW, cfg.timezone, page)
+    assert "Deal #5" in page.read_text()
+
+
+def test_reel_slot_posts_a_reel(cfg, state, tmp_path, monkeypatch):
+    import shutil
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    from PIL import Image
+    from dealbot import reel
+    monkeypatch.setattr(reel, "SECONDS", 1)
+    monkeypatch.setattr(manual, "PHOTOS_DIR", tmp_path)
+    monkeypatch.setattr(cli, "image_ready", lambda url: True)
+    deal = {"asin": "mreel", "title": "Wireless Headphones", "category": "Electronics", "source": "manual",
+            "percent_off": 40, "deal_no": 9, "url": "https://amzn.to/x", "image_url": "https://x/y.jpg",
+            "found_at": NOW.isoformat()}
+    manual.save_photo(deal, Image.new("RGB", (512, 512), (90, 120, 150)))
+    state["queue"] = [deal]
+    ig = FakeInstagram()
+    rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None, force=True, reel=True)
+    assert rec["media_type"] == "REELS" and ig.reels and not ig.posts and ig.reels[0][0] > 1000
+    assert cfg.reel_slot == "13:00"
+
+
+def test_reel_failure_falls_back_to_image(cfg, state, monkeypatch):
+    monkeypatch.setattr(cli, "image_ready", lambda url: True)
+    deal = {"asin": "mx", "title": "Lamp", "category": "Home", "source": "manual", "url": "u",
+            "image_url": "https://x/y.jpg", "found_at": NOW.isoformat()}
+    state["queue"] = [deal]
+    ig = FakeInstagram()
+    def boom(path, caption):
+        raise RuntimeError("upload failed")
+    ig.publish_reel = boom
+    rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None, force=True, reel=True)
+    assert rec["media_type"] == "IMAGE" and len(ig.posts) == 1
