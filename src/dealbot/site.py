@@ -24,8 +24,16 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>{brand} · Unique tech finds</title>
+<title>{brand}: unique tech finds on Amazon, 30%+ off</title>
+<meta name="description" content="{description}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{brand}: unique tech finds on Amazon">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{url}">
+{og_image}
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{jsonld}</script>
 <style>
   :root {{ color-scheme: light dark; --bg:#f6f7fb; --card:#fff; --ink:#111; --muted:#667; --accent:#ff5a5f; --teal:#11998e; --chip:#e9ecf5; }}
   @media (prefers-color-scheme: dark) {{ :root {{ --bg:#0f1115; --card:#1a1d24; --ink:#eee; --muted:#a3a8b5; --chip:#262a33; }} }}
@@ -137,8 +145,27 @@ def _card(deal: dict, now: datetime, tz: str) -> str:
 </div>"""
 
 
+def _jsonld(name: str, url: str, deals: list[dict]) -> str:
+    """ItemList of the deals (no prices: manual deals carry none, API prices expire in 24h)."""
+    import json
+    items = [{"@type": "ListItem", "position": i + 1, "name": short_title(d["title"], 110),
+              "url": f"{url}#deal-{d.get('deal_no', '')}", **({"image": d["image_url"]} if d.get("image_url") and d.get("source") == "manual" else {})}
+             for i, d in enumerate(deals[:30])]
+    data = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebSite", "name": name, "url": url},
+        {"@type": "ItemList", "name": f"{name}: unique tech finds", "itemListElement": items}]}
+    return json.dumps(data).replace("</", "<\\/")
+
+
+def _write_seo_files(out_dir: Path, url: str, now: datetime) -> None:
+    (out_dir / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {url}sitemap.xml\n")
+    (out_dir / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"<url><loc>{url}</loc><lastmod>{now.date().isoformat()}</lastmod><changefreq>daily</changefreq></url></urlset>\n")
+
+
 def build_site(state: dict, now: datetime, tz: str, path: Path = PAGE_PATH,
-               brand: dict | None = None, handle: str = "") -> int:
+               brand: dict | None = None, handle: str = "", site_url: str = "") -> int:
     brand = brand or {}
     live = [p for p in state.get("posted", [])
             if p.get("url") and datetime.fromisoformat(p["posted_at"]) >= now - timedelta(days=KEEP_DAYS)]
@@ -165,7 +192,17 @@ def build_site(state: dict, now: datetime, tz: str, path: Path = PAGE_PATH,
     follow = (f'<a class="follow" href="https://www.instagram.com/{escape(handle)}/">Follow on Instagram</a>'
               if handle else "")
     path.parent.mkdir(parents=True, exist_ok=True)
+    url = site_url or brand.get("site_url") or ""
+    if url and not url.endswith("/"):
+        url += "/"
+    if url:
+        _write_seo_files(path.parent, url, now)
+    first_img = next((d["image_url"] for d in unique if d.get("image_url") and d.get("source") == "manual"), "")
+    desc = brand.get("tagline") or "Unique tech finds on Amazon."
     path.write_text(TEMPLATE.format(
+        description=escape(f"{desc} Gadgets and home tech, each with a deal number from our Instagram posts."),
+        url=escape(url), og_image=f'<meta property="og:image" content="{escape(first_img)}">' if first_img else "",
+        jsonld=_jsonld(name, url, unique),
         brand=escape(name), initial=escape(name[:1].upper()), handle=escape(handle or ""),
         tagline=escape(brand.get("tagline", "")), follow=follow, chips=chips, sections=sections,
         disclosure=escape(DISCLOSURE)))

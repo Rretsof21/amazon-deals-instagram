@@ -146,6 +146,22 @@ def diagnose(ig_user_id: str, token: str, log=print) -> bool:
     ins = get(f"{ig_user_id.strip()}/insights", metric="reach", period="day")
     log("[ig] insights (weekly results): " + ("OK" if "error" not in ins else
         f"not available, add the instagram_manage_insights permission ({ins['error'].get('message', '')[:100]})"))
+    media = get(f"{ig_user_id.strip()}/media", fields="id", limit=1).get("data") or []
+    if media:
+        cm = get(f"{media[0]['id']}/comments", fields="id")
+        log("[ig] comment replies: " + ("OK" if "error" not in cm else
+            f"not available, add the instagram_manage_comments permission ({cm['error'].get('message', '')[:100]})"))
+    if all(os.environ.get(k) for k in ("PINTEREST_APP_ID", "PINTEREST_APP_SECRET", "PINTEREST_REFRESH_TOKEN")):
+        try:
+            from .pinterest import Pinterest
+            pin = Pinterest(os.environ["PINTEREST_APP_ID"].strip(), os.environ["PINTEREST_APP_SECRET"].strip(),
+                            os.environ["PINTEREST_REFRESH_TOKEN"].strip(), "Unique Tech Finds")
+            pin._auth()
+            log("[pinterest] OK, token works")
+        except Exception as exc:
+            log(f"[pinterest] FAILED: {str(exc)[:150]}")
+    else:
+        log("[pinterest] not set up (optional): add secrets PINTEREST_APP_ID, PINTEREST_APP_SECRET, PINTEREST_REFRESH_TOKEN")
     tt = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
     tu = os.environ.get("THREADS_USER_ID", "").strip() or ("me" if tt else "")  # the API accepts "me"
     if tu and tt:

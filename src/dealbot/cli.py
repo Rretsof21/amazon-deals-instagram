@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from . import deals as deals_mod
-from . import illustrate, manual
+from . import illustrate, manual, tuning
 from .amazon import CreatorsApi
 from .captions import build_caption, build_carousel_caption, build_manual_caption
 from .config import Config, load_config, require_env
@@ -47,12 +47,13 @@ def instagram_from_env() -> Instagram:
     return Instagram(require_env("IG_USER_ID"), require_env("IG_ACCESS_TOKEN"))
 
 
-def slot_times(cfg: Config, now: datetime) -> list[tuple[str, datetime]]:
+def slot_times(cfg: Config, now: datetime, state: dict | None = None) -> list[tuple[str, datetime]]:
+    from . import tuning
     tz = ZoneInfo(cfg.timezone)
     local = now.astimezone(tz)
     out = []
     for slot in cfg.post_slots:
-        h, m = (int(x) for x in slot.split(":"))
+        h, m = (int(x) for x in tuning.slot_time(cfg, state, slot, local.date()).split(":"))
         out.append((slot, local.replace(hour=h, minute=m, second=0, microsecond=0)))
     return out
 
@@ -61,7 +62,7 @@ def due_slot(cfg: Config, state: dict, now: datetime) -> str | None:
     """The earliest slot today that has started, isn't done, and is less than 3h old."""
     today = now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()
     done = set(state["slots_done"].get(today, []))
-    for slot, at in slot_times(cfg, now):
+    for slot, at in slot_times(cfg, now, state):
         if slot not in done and at <= now < at + SLOT_GRACE:
             return slot
     return None
@@ -233,7 +234,11 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
         if cfg.carousel_slot:
             plan.append(f"the rest as a carousel at {cfg.carousel_slot}")
         plan = "; ".join(plan) or "one per slot (" + ", ".join(cfg.post_slots) + ")"
-        gh.comment(issue_number, f"Queued {len(picks)} deal(s): {plan} ({cfg.timezone}).{notes}")
+        from . import drafts
+        extra = drafts.render(picks, manual.site_base_url(gh.repo), cfg.instagram_handle,
+                              now.astimezone(ZoneInfo(cfg.timezone)).strftime("%b %-d"))
+        gh.comment(issue_number, f"Queued {len(picks)} deal(s): {plan} ({cfg.timezone}).{notes}"
+                                 + (f"\n\n{extra}" if extra else ""))
     else:
         gh.comment(issue_number, "No links found, so nothing was queued. Use one line per deal: "
                                  f"`link | product name | category`.{notes}")
@@ -249,9 +254,10 @@ def _cover_id(cfg: Config, now: datetime) -> str:
     return f"cover-{now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()}"
 
 
-def _hashtags(cfg: Config, category: str | None) -> list[str]:
+def _hashtags(cfg: Config, category: str | None, state: dict | None = None) -> list[str]:
+    from . import tuning
     cat = next((c for c in cfg.categories if c.name == category), None)
-    return (cat.hashtags if cat else []) + cfg.hashtags
+    return (cat.hashtags if cat else []) + tuning.hashtags(cfg, state)
 
 
 def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, force: bool = False,
@@ -285,7 +291,7 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
                 state["queue"].insert(0, deal)
                 log(f"Graphic not reachable yet ({deal['image_url']}); will retry next hour.")
                 return None
-            caption = build_manual_caption(deal, _hashtags(cfg, deal["category"]), now, cfg.timezone, cfg.brand)
+            caption = build_manual_caption(deal, _hashtags(cfg, deal["category"], state), now, cfg.timezone, cfg.brand)
             try:
                 rec = None
                 if as_reel:
@@ -318,7 +324,7 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
             log(f"Skipping {deal['asin']}: {why}")
             continue
         refreshed["found_at"] = deal["found_at"]
-        caption = build_caption(refreshed, now, cfg.timezone, _hashtags(cfg, refreshed["category"]), cfg.brand)
+        caption = build_caption(refreshed, now, cfg.timezone, _hashtags(cfg, refreshed["category"], state), cfg.brand)
         try:
             rec = _record_post(cfg, state, ig, refreshed, caption, slot, now, log)
         except Exception:
@@ -357,14 +363,15 @@ def _publish_carousel(cfg: Config, state: dict, ig, slot: str | None, now: datet
     cover = manual.card_url(state.get("repo") or os.environ.get("GITHUB_REPOSITORY", ""), _cover_id(cfg, now))
     slides = ([cover] if image_ready(cover) else []) + [d["image_url"] for d in deals]
     title = cfg.carousel_title(today)
-    tags = _hashtags(cfg, queued[0]["category"])
+    tags = _hashtags(cfg, queued[0]["category"], state)
     caption = build_carousel_caption(title, deals, tags, now, cfg.timezone, cfg.brand)
     media_id = ig.publish_carousel(slides, caption)
     link = ig.permalink(media_id)
     records = []
     for d in queued:
         state["queue"] = [q for q in state["queue"] if q["asin"] != d["asin"]]
-        rec = {**d, "posted_at": now.isoformat(), "media_id": media_id, "media_type": "CAROUSEL",
+        rec = {**d, "posted_at": now.isoformat(), "media_id": media_id, "media_type": "CAROUSEL", "slot": slot,
+               "slot_time": tuning.slot_time(cfg, state, slot, today) if slot else None,
                "permalink": link, "caption": caption}
         state["posted"].append(rec)
         state["history"][d["asin"]] = now.isoformat()
@@ -435,7 +442,10 @@ def _record_post(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: s
                  now: datetime, log, media_id: str | None = None, media_type: str = "IMAGE") -> dict:
     if media_id is None:
         media_id = ig.publish_image(deal["image_url"], caption)
+    from . import tuning
+    local_day = now.astimezone(ZoneInfo(cfg.timezone)).date()
     record = {**deal, "posted_at": now.isoformat(), "media_id": media_id, "media_type": media_type,
+              "slot": slot, "slot_time": tuning.slot_time(cfg, state, slot, local_day) if slot else None,
               "permalink": ig.permalink(media_id), "caption": caption}
     state["posted"].append(record)
     state["history"][deal["asin"]] = now.isoformat()
@@ -528,7 +538,19 @@ def main(argv: list[str] | None = None) -> None:
         elif args.cmd == "weekly":
             from . import weekly
             ig = instagram_from_env() if os.environ.get("IG_ACCESS_TOKEN") else None
-            title, body = weekly.build_report(state, ig, now, cfg.timezone)
+            stats: dict = {}
+            title, body = weekly.build_report(state, ig, now, cfg.timezone, stats)
+            # older posts too, so tuning sees 4 weeks of results
+            for p in state["posted"]:
+                if ig and p.get("media_id") and p["media_id"] not in stats and p.get("slot"):
+                    s = weekly.media_insights(ig, p["media_id"])
+                    if "error" not in s:
+                        stats[p["media_id"]] = s
+            notes = tuning.tune(cfg, state, stats, now)
+            trials = ", ".join(f"{t['slot']} → {t['time']} on {t['date']}" for t in state["tuning"]["trials"])
+            body += "\n\n### Auto-tuning\n" + ("\n".join(f"- {n}" for n in notes) or "- No changes this week.")
+            body += f"\n- Trying new times this week: {trials}." if trials else ""
+            body += f"\n- Hashtags in use: {' '.join(tuning.hashtags(cfg, state))}"
             tt = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
             if tt:  # Threads long-lived tokens last 60 days; refreshing weekly keeps them alive
                 r = requests.get("https://graph.threads.net/refresh_access_token",
@@ -543,8 +565,11 @@ def main(argv: list[str] | None = None) -> None:
             needs_api = any(d.get("source", "api") == "api" for d in state["queue"])
             api = amazon_from_env(cfg) if needs_api else None
             ig = instagram_from_env()
-            from . import crosspost
+            from . import crosspost, pinterest, replies
             extras = crosspost.from_env(cfg)
+            pin = pinterest.from_env(cfg)
+            if pin:
+                extras.append(pin)
             for n in range(max(1, args.count) if args.force else 1):
                 reel = True if (args.force and args.reel and n == 0) else None
                 carousel = True if (args.force and args.carousel and n == 0) else None
@@ -552,9 +577,17 @@ def main(argv: list[str] | None = None) -> None:
                                    carousel=carousel, extras=extras):
                     break
             cmd_drip(cfg, state, ig, extras, now)
+            try:
+                replies.run(ig, state, now, cfg.instagram_handle, cfg.brand.get("comment_keyword", ""))
+            except Exception as exc:
+                print(f"Comment replies skipped: {exc}")
+            if pin and pin.new_refresh_token:
+                print("::warning::Pinterest issued a new refresh token; update the PINTEREST_REFRESH_TOKEN secret.")
     finally:
         manual.cleanup_cards(state)
-        build_site(state, now, cfg.timezone, brand=cfg.brand, handle=cfg.instagram_handle)
+        repo = os.environ.get("GITHUB_REPOSITORY", "")
+        build_site(state, now, cfg.timezone, brand=cfg.brand, handle=cfg.instagram_handle,
+                   site_url=manual.site_base_url(repo) if repo else "")
         save_state(state)
 
 

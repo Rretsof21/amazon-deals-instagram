@@ -634,7 +634,7 @@ def test_link_page_branding_and_tools(cfg, tmp_path):
     html = page.read_text()
     assert "Clicksnagsave" in html and "@clicksnagsave" in html and "Unique tech finds" in html
     assert 'id="deal-41"' in html and 'data-cat="Home tech"' in html and "Jump to deal #" in html
-    assert html.index("<h2>Today</h2>") < html.index("Mini projector") < html.index("<h2>Earlier</h2>") < html.index("Smart lamp")
+    assert html.index("<h2>Today</h2>") < html.index(">Mini projector<") < html.index("<h2>Earlier</h2>") < html.index(">Smart lamp<")
 
 
 def test_daily_mix_reel_then_carousel_with_stories(cfg, state, tmp_path, monkeypatch):
@@ -776,3 +776,100 @@ def test_ten_deals_fill_one_carousel(cfg, state, tmp_path, monkeypatch):
     assert len(ig.posts) == 1 and len(ig.reels) == 1
     assert len(ig.carousels[0]) == 10  # cover + 9 deals
     assert state["queue"] == []  # 1 + 1 + 9 = all 11
+
+
+def test_comment_replies():
+    from dealbot import replies
+    assert "deal #7" in replies.choose_reply("how much is this?", "c1", 7)
+    assert replies.choose_reply("LINK", "c2", 7, "LINK") is None
+    assert replies.choose_reply("check my page www.spam.com", "c3", 7) is None
+    assert replies.choose_reply("this is a scam", "c4", 7) is None
+    assert replies.choose_reply("@friend @other", "c5", 7) is None
+    assert replies.choose_reply("so cool 🔥", "c6", 7)
+    calls = []
+
+    class IG:
+        def _call(self, method, path, **kw):
+            calls.append((method, path, kw))
+            if method == "GET":
+                return {"data": [{"id": "a", "text": "Where can I buy?", "username": "x"},
+                                 {"id": "b", "text": "nice", "username": "clicksnagsave"}]}
+            return {"id": "r"}
+    state = {"posted": [{"media_id": "m1", "deal_no": 4, "posted_at": NOW.isoformat()}]}
+    assert replies.run(IG(), state, NOW, "clicksnagsave", log=lambda *_: None) == 1
+    assert replies.run(IG(), state, NOW, "clicksnagsave", log=lambda *_: None) == 0  # never twice
+    assert calls[1][1] == "a/replies" and "deal #4" in calls[1][2]["message"]
+
+
+def test_pinterest_pin():
+    from dealbot import pinterest
+    calls = []
+
+    class R:
+        def __init__(self, b, code=200): self.b, self.status_code, self.content, self.text = b, code, b"1", ""
+        def json(self): return self.b
+
+    class S:
+        def post(self, url, headers=None, data=None, timeout=None):
+            calls.append(("POST", url, data)); return R({"access_token": "at", "refresh_token": "rt"})
+        def request(self, method, url, headers=None, timeout=None, json=None, params=None):
+            calls.append((method, url, json))
+            if url.endswith("/boards") and method == "GET":
+                return R({"items": [{"id": "b9", "name": "Unique Tech Finds"}]})
+            return R({"id": "p1"})
+    pin = pinterest.Pinterest("app", "sec", "rt", "Unique Tech Finds", session=S())
+    pin.post([{"deal_no": 3, "title": "Mini projector", "percent_off": 30, "source": "manual",
+               "url": "https://amzn.to/x", "image_url": "https://x/c.jpg"}], log=lambda *_: None)
+    body = calls[-1][2]
+    assert body["board_id"] == "b9" and body["link"] == "https://amzn.to/x" and body["description"].startswith("#ad")
+    assert pin.new_refresh_token is None
+
+
+def test_tuning_moves_slot_and_swaps_hashtag(cfg, state):
+    from dealbot import tuning
+    cfg.hashtag_pool = ["#new1", "#new2"]
+    cfg.hashtags = ["#techfinds", "#weak", "#amazonfinds"]
+    posts, stats = [], {}
+    for i in range(6):
+        t = "10:00" if i < 2 else "09:00"
+        tags = "#techfinds #amazonfinds" + (" #weak" if i >= 2 else "")
+        posts.append({"media_id": f"m{i}", "slot": "09:00", "slot_time": t, "caption": f"x\n\n{tags}",
+                      "posted_at": (NOW - timedelta(days=i)).isoformat()})
+        stats[f"m{i}"] = {"reach": 300 if t == "10:00" else 100}
+    state["posted"] = posts
+    notes = tuning.tune(cfg, state, stats, NOW)
+    assert state["tuning"]["slots"]["09:00"] == "10:00" and any("Moved the 09:00" in n for n in notes)
+    assert state["tuning"]["hashtags"] == ["#techfinds", "#new1", "#amazonfinds"]
+    assert len(state["tuning"]["trials"]) == len(cfg.post_slots)
+    from datetime import date
+    day = date.fromisoformat(state["tuning"]["trials"][0]["date"])
+    assert tuning.slot_time(cfg, state, cfg.post_slots[0], day) == state["tuning"]["trials"][0]["time"]
+
+
+def test_link_page_seo(cfg, tmp_path):
+    import json as js, re
+    state = {"posted": [{"asin": "m1", "deal_no": 8, "source": "manual", "title": "Mini projector </script>",
+                         "category": "Gadgets", "url": "https://amzn.to/a", "image_url": "https://x/1.jpg",
+                         "posted_at": NOW.isoformat()}]}
+    page = tmp_path / "index.html"
+    build_site(state, NOW, cfg.timezone, page, brand=cfg.brand, handle="clicksnagsave",
+               site_url="https://rretsof21.github.io/amazon-deals-instagram")
+    html = page.read_text()
+    assert "noindex" not in html and 'name="description"' in html and 'og:image" content="https://x/1.jpg"' in html
+    ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
+    assert js.loads(ld)["@graph"][1]["itemListElement"][0]["url"].endswith("#deal-8")
+    assert "Sitemap: https://rretsof21.github.io/amazon-deals-instagram/sitemap.xml" in (tmp_path / "robots.txt").read_text()
+    assert "<loc>https://rretsof21.github.io/amazon-deals-instagram/</loc>" in (tmp_path / "sitemap.xml").read_text()
+
+
+def test_drafts_in_queue_comment(cfg, state, tmp_path, monkeypatch):
+    monkeypatch.setattr(manual, "CARDS_DIR", tmp_path)
+    monkeypatch.setattr(manual.make_card, "__defaults__", (tmp_path,))
+    gh = FakeGitHub()
+    cli.cmd_find_manual(cfg, state, gh, NOW, log=lambda *_: None)
+    gh.issues[1]["body"] += "\nhttps://amzn.to/A1 | Mini projector | 35%\n"
+    gh.issues[1].update(state="closed", state_reason="completed")
+    cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
+    text = gh.comments[-1][1]
+    assert "Ready-to-paste drafts" in text and "**Reddit**" in text and "Collab DM" in text
+    assert "rretsof21.github.io/amazon-deals-instagram" in text and "commission" in text

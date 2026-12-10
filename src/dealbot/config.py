@@ -45,6 +45,7 @@ class Config:
     carousel_titles: dict = field(default_factory=dict)
     crosspost: dict = field(default_factory=dict)
     tracking_ids: dict = field(default_factory=dict)
+    hashtag_pool: list = field(default_factory=list)
 
     def carousel_title(self, day) -> str:
         md = day.strftime("%m-%d")
@@ -95,6 +96,7 @@ def load_config(path: Path | None = None) -> Config:
         carousel_titles=dict(raw.get("carousel_titles") or {}),
         crosspost=dict(raw.get("crosspost") or {}),
         tracking_ids=dict(raw.get("tracking_ids") or {}),
+        hashtag_pool=list(raw.get("hashtag_pool") or []),
     )
 
 

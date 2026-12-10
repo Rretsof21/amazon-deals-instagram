@@ -32,7 +32,13 @@ name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in
   the Associates disclosure and up to 5 hashtags.
 - **Cross-posts** to your Facebook Page and Threads, where links are clickable (see SETUP.md).
 - **Link page:** brand header, "jump to deal #", category chips, big images and buttons, 14-day archive.
-- **Weekly results** issue every Monday: reach, saves and shares per post and per format.
+- **Weekly results** issue every Monday: reach, saves and shares per post and per format, plus
+  **auto-tuning**: each slot tries an hour earlier or later once a week and moves if it does 20%+
+  better; the weakest hashtag is swapped for one from `hashtag_pool`.
+- **Comment replies:** short, varied replies to questions and compliments on your recent posts.
+- **Pinterest:** every deal is pinned with its affiliate link (once Pinterest secrets are added).
+- **Search-friendly link page:** description, preview image, structured data, sitemap.
+- **Drafts:** Reddit, Facebook group and collab DM drafts in the bot's comment each morning.
 - Manual runs: Publish → Run workflow → force, plus **reel** or **carousel**.
 
 ### Manual mode routine

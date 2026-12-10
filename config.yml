@@ -51,9 +51,11 @@ stories: true
 crosspost:
   facebook: true
   threads: true
+  pinterest: true   # needs PINTEREST_* secrets, see SETUP.md
 # Optional separate Amazon tracking IDs per channel (create them in Associates Central),
 # so reports show which channel earned each click. Empty = your main tag.
 tracking_ids:
+  pinterest: ""
   facebook: ""
   threads: ""
 # Carousel cover titles. In these date ranges (MM-DD) the carousel becomes a gift guide.
@@ -100,6 +102,9 @@ categories:
 
 # Hashtags added to every post (Instagram allows 5 in total; extras are dropped).
 hashtags: ["#techfinds", "#uniquegadgets", "#amazonfinds"]
+# The weekly tuning swaps the weakest of the hashtags above for the next one from this pool.
+hashtag_pool: ["#techgadgets", "#gadgetlover", "#cooltech", "#giftideas", "#techtok", "#smartgadgets",
+               "#desksetup", "#amazonmusthaves", "#techlover", "#innovation"]
 
 # Brand and voice, used in captions, the link page and carousel covers.
 brand:

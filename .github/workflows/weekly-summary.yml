@@ -6,8 +6,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
+
+concurrency:
+  group: dealbot-state
+  cancel-in-progress: false
 
 jobs:
   report:
@@ -29,3 +33,6 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
         run: python -m dealbot weekly
+      - name: Save tuning
+        if: always()
+        run: ./scripts/commit-state.sh "Weekly tuning $(date -u +%F)"

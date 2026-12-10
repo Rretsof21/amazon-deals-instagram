@@ -34,8 +34,8 @@ You need a Facebook Page access token that never expires, made from your own acc
 3. Open **Tools → Graph API Explorer**. In the **Meta App** dropdown pick your app, set **User or Page** to
    **Get User Access Token**, and add these permissions:
    `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`,
-   `business_management`, `pages_manage_posts` (Facebook cross-posts) and
-   `instagram_manage_insights` (weekly results). Click **Generate Access Token** and approve for your Page and Instagram account.
+   `business_management`, `pages_manage_posts` (Facebook cross-posts),
+   `instagram_manage_insights` (weekly results) and `instagram_manage_comments` (comment replies). Click **Generate Access Token** and approve for your Page and Instagram account.
 4. Open **Tools → Access Token Debugger**, paste that token, and click **Extend Access Token**.
    Copy the long-lived token.
 5. Back in Graph API Explorer, paste the long-lived token and run `GET me/accounts`.
@@ -112,3 +112,21 @@ Run **Actions → Check setup** after each step to confirm.
    link stickers. To add one, repost the day's Story from the Instagram app with a Link sticker
    pointing at the link page, and save it to a "Deals" Highlight.
 7. **Influencer Program.** Reapply in 30 to 60 days, once the weekly results show steady engagement.
+
+## More growth automations: one-time steps
+
+8. **Comment auto-replies.** Your Instagram token also needs `instagram_manage_comments`. Make a new
+   token as in section 3 with that permission added, and replace `IG_ACCESS_TOKEN`. Check setup should
+   say "comment replies: OK". Replies are short, varied, only on your own posts from the last 3 days,
+   never to LINK comments (Comment to Message handles those), links, tags or negative comments.
+9. **Pinterest.** Switch your Pinterest account to a free **business account** (Settings → Account
+   management → Convert to business). Go to **developers.pinterest.com → My apps → Connect app**, fill in
+   the form (redirect URI `https://localhost/`), and request **Standard access** (with Trial access,
+   pins are only visible to you). In the app, generate a token with `boards:read`, `boards:write`,
+   `pins:read`, `pins:write` (the token generator also gives a refresh token). Add repository secrets
+   `PINTEREST_APP_ID`, `PINTEREST_APP_SECRET` and `PINTEREST_REFRESH_TOKEN`. A board called
+   "Unique Tech Finds" is created automatically. Optional: a Pinterest tracking ID in `config.yml`.
+10. **Search engines (optional).** In Google Search Console add the property
+    `https://rretsof21.github.io/amazon-deals-instagram/` and submit `sitemap.xml`.
+11. **Drafts.** After you close the morning checklist, the bot's comment has ready-to-paste Reddit,
+    Facebook group and collab DM drafts. Posting those stays manual on purpose.

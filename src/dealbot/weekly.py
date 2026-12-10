@@ -20,7 +20,7 @@ def media_insights(ig, media_id: str) -> dict:
     return {"error": str(last)[:120]}
 
 
-def build_report(state: dict, ig, now: datetime, tz: str) -> tuple[str, str]:
+def build_report(state: dict, ig, now: datetime, tz: str, stats_out: dict | None = None) -> tuple[str, str]:
     start = now - timedelta(days=7)
     posts, seen = [], set()
     for p in state.get("posted", []):
@@ -35,6 +35,8 @@ def build_report(state: dict, ig, now: datetime, tz: str) -> tuple[str, str]:
     rows, by_type = [], {}
     for p in posts:
         stats = media_insights(ig, p["media_id"]) if ig else {"error": "no Instagram access"}
+        if stats_out is not None and "error" not in stats:
+            stats_out[p["media_id"]] = stats
         kind = (p.get("media_type") or "IMAGE").title()
         if "error" not in stats:
             agg = by_type.setdefault(kind, {"n": 0, **{m: 0 for m in METRICS}})
