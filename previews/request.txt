@@ -1,3 +1,4 @@
 # Edit and push to re-render previews (title | NN% | category). The first line also gets a Reel preview.
-JBL Tune 730BT Wireless Over-Ear Headphones | 40% | Electronics
+# Edit and push to re-render previews (title | NN% | category). The first line also gets a Reel preview.
 Amazon Echo Spot Smart Alarm Clock | 35% | Electronics
+

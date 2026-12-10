@@ -1,7 +1,7 @@
 """Turns a deal card into a 7-second 1080x1920 Reel: slow zoom on the illustration,
 the discount badge popping in, and the same text block and #ad / illustration footer
 as the card. Silent audio track (API-published Reels can't use Instagram's music).
-Rendered frame by frame with Pillow and encoded with ffmpeg (preinstalled on GitHub runners)."""
+Rendered frame by frame with Pillow and encoded with ffmpeg (from the imageio-ffmpeg package)."""
 from __future__ import annotations
 
 import contextlib
@@ -119,9 +119,18 @@ def frames(deal: dict, photo=None):
         yield frame.convert("RGB")
 
 
+def ffmpeg_exe() -> str:
+    """ffmpeg from the imageio-ffmpeg wheel (GitHub runners no longer ship it), else the system one."""
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return "ffmpeg"
+
+
 def make_reel(deal: dict, out_path: Path, photo=None) -> Path:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error",
+    cmd = [ffmpeg_exe(), "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}", "-r", str(FPS), "-i", "-",
            "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
            "-shortest", "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p",

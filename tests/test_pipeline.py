@@ -576,9 +576,6 @@ def test_deal_numbers_card_caption_site(cfg, state, tmp_path, monkeypatch):
 
 
 def test_reel_slot_posts_a_reel(cfg, state, tmp_path, monkeypatch):
-    import shutil
-    if not shutil.which("ffmpeg"):
-        pytest.skip("ffmpeg not installed")
     from PIL import Image
     from dealbot import reel
     monkeypatch.setattr(reel, "SECONDS", 1)
