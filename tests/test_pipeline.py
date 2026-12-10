@@ -306,7 +306,7 @@ https://example.com/x | Not Amazon | Home
 
 def test_manual_caption_has_no_price(cfg):
     cap = build_manual_caption({"title": "Ninja Air Fryer", "category": "Home"}, ["#deals"])
-    assert cap.startswith("#ad Deal alert: Air fryer")
+    assert cap.startswith("#ad Deal alert: Ninja Air Fryer")
     assert "$" not in cap and "%" not in cap
     assert DISCLOSURE in cap
 
@@ -530,7 +530,7 @@ def test_description_and_discount(cfg):
     ]
     assert "150%" in problems[0]
     cap = build_manual_caption(deals[0], ["#deals"], NOW, cfg.timezone)
-    assert cap.startswith("#ad 35% off: Air fryer") and "as of Dec 9, 2026 9:10 AM CST" in cap and "$" not in cap
+    assert cap.startswith("#ad 35% off: Ninja 4-Quart Air Fryer") and "as of Dec 9, 2026 9:10 AM CST" in cap and "$" not in cap
 
 
 def test_morning_guard_handles_daylight_saving(cfg, state):
@@ -569,7 +569,7 @@ def test_deal_numbers_card_caption_site(cfg, state, tmp_path, monkeypatch):
     state["posted"] = []
     ig = FakeInstagram()
     rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None, force=True)
-    assert "Link in bio, deal #5" in rec["caption"] and rec["caption"].startswith("#ad 35% off: Air fryer")
+    assert "Link in bio, deal #5" in rec["caption"] and rec["caption"].startswith("#ad 35% off: Ninja Air Fryer")
     page = tmp_path / "index.html"
     build_site(state, NOW, cfg.timezone, page)
     assert "Deal #5" in page.read_text()
@@ -603,3 +603,9 @@ def test_reel_failure_falls_back_to_image(cfg, state, monkeypatch):
     ig.publish_reel = boom
     rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None, force=True, reel=True)
     assert rec["media_type"] == "IMAGE" and len(ig.posts) == 1
+
+
+def test_caption_keyword_for_long_amazon_titles():
+    from dealbot.captions import build_manual_caption as b
+    cap = b({"title": "JBL Tune 730BT (2026): Wireless Over-Ear Headphones, Bluetooth 5.3, 76H Battery Life", "percent_off": 40}, [])
+    assert cap.startswith("#ad 40% off: Wireless over-ear headphones")

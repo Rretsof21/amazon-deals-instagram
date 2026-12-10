@@ -70,12 +70,15 @@ def _badge_scale(t: float) -> float:
     return 1.0
 
 
-FG_Y = 230           # top of the square illustration
+FG_Y = 140           # top of the square illustration
 
 
-def _fade_mask(size: int, fade: int):
+def _fade_mask(size: int, fade: int, top_fade: int = 140):
+    """Soft top and bottom edges so the illustration blends into the blurred background."""
     from PIL import Image
     mask = Image.new("L", (1, size), 255)
+    for y in range(top_fade):
+        mask.putpixel((0, y), int(255 * y / top_fade))
     for y in range(size - fade, size):
         mask.putpixel((0, y), int(255 * (size - y) / fade))
     return mask.resize((size, size))

@@ -32,9 +32,14 @@ def _tags(hashtags: list[str]) -> str:
 
 def _keyword(deal: dict) -> str:
     """What the item is, in plain search words ("wireless over-ear headphones")."""
-    from .illustrate import product_type
-    kind = product_type(deal.get("title", ""))
-    return kind[:1].upper() + kind[1:] if kind else short_title(deal["title"], 80)
+    from .illustrate import ALIASES, product_type
+    title = " ".join(deal.get("title", "").split())
+    if len(title) <= 60:  # a short name you typed reads best as is
+        return title
+    kind = product_type(title)
+    if kind and kind not in ALIASES.values():
+        return kind[:1].upper() + kind[1:]
+    return short_title(title, 60)
 
 
 def _deal_line(deal: dict) -> str:

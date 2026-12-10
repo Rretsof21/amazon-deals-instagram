@@ -53,7 +53,7 @@ def _manual_card(n: int, deal: dict, tz: str = "America/Chicago") -> str:
         pct = (f'<span class="off" style="margin-left:0">{deal["percent_off"]}% off</span>'
                f'<div class="asof">Discount as of {escape(asof)}</div>')
     return f"""<div class="deal">
-  <img src="{escape(deal['image_url'])}" alt="" loading="lazy">
+  <img src="{escape(deal['image_url'])}" alt="{escape(short_title(deal['title'], 110))}" loading="lazy">
   <div>
     <div class="num">Deal #{n} · {escape(deal['category'])}</div>
     <div class="title">{escape(short_title(deal['title'], 110))}</div>
@@ -69,7 +69,7 @@ def _card(n: int, deal: dict, tz: str) -> str:
     was = f'<span class="was">{escape(deal["was"])}</span>' if deal.get("was") else ""
     asof = price_timestamp(datetime.fromisoformat(deal["posted_at"]), tz)
     return f"""<div class="deal">
-  <img src="{escape(deal['image_url'])}" alt="" loading="lazy">
+  <img src="{escape(deal['image_url'])}" alt="{escape(short_title(deal['title'], 110))}" loading="lazy">
   <div>
     <div class="num">Deal #{n} · {escape(deal['category'])}</div>
     <div class="title">{escape(short_title(deal['title'], 110))}</div>
