@@ -4,65 +4,115 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Today's Amazon Deals</title>
+<title>Clicksnagsave · Unique tech finds</title>
 <style>
-  :root { color-scheme: light dark; --bg:#fafafa; --card:#fff; --ink:#111; --muted:#666; --accent:#e4572e; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#111; --card:#1c1c1c; --ink:#eee; --muted:#aaa; } }
+  :root { color-scheme: light dark; --bg:#f6f7fb; --card:#fff; --ink:#111; --muted:#667; --accent:#ff5a5f; --teal:#11998e; --chip:#e9ecf5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#1a1d24; --ink:#eee; --muted:#a3a8b5; --chip:#262a33; } }
+  * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width:560px; margin:0 auto; padding:20px 16px 40px; }
-  h1 { font-size:1.4rem; margin:0 0 4px; }
-  .note { color:var(--muted); font-size:.85rem; margin:0 0 16px; line-height:1.4; }
-  .deal { display:flex; gap:12px; align-items:center; background:var(--card); border-radius:12px; padding:12px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  .deal img { width:88px; height:88px; object-fit:contain; background:#fff; border-radius:8px; flex:none; }
-  .num { color:var(--muted); font-size:.8rem; }
-  .title { font-size:.95rem; margin:2px 0 6px; line-height:1.3; }
-  .price { font-weight:700; } .was { color:var(--muted); text-decoration:line-through; margin-left:6px; }
-  .off { color:#1e9e57; font-weight:700; margin-left:6px; }
-  .asof { color:var(--muted); font-size:.75rem; margin-top:4px; }
-  a.shop { display:inline-block; margin-top:8px; background:var(--accent); color:#fff; text-decoration:none; padding:6px 12px; border-radius:6px; font-size:.85rem; font-weight:600; }
+  main { max-width:520px; margin:0 auto; padding:0 14px 40px; }
+  header { text-align:center; padding:28px 8px 14px; }
+  .logo { width:72px; height:72px; border-radius:50%; margin:0 auto 10px; display:flex; align-items:center; justify-content:center;
+           background:linear-gradient(135deg,var(--teal),#38ef7d); color:#fff; font-weight:800; font-size:34px; }
+  h1 { font-size:1.5rem; margin:0; }
+  .handle { color:var(--muted); margin:2px 0 8px; }
+  .tagline { margin:0 0 12px; line-height:1.4; }
+  .follow { display:inline-block; background:var(--ink); color:var(--bg); text-decoration:none; font-weight:700; padding:10px 22px; border-radius:999px; }
+  .tools { position:sticky; top:0; background:var(--bg); padding:10px 0; z-index:2; }
+  .jump { display:flex; gap:8px; }
+  .jump input { flex:1; font-size:1rem; padding:12px 14px; border-radius:12px; border:1px solid var(--chip); background:var(--card); color:var(--ink); }
+  .jump button { font-size:1rem; padding:0 18px; border:0; border-radius:12px; background:var(--teal); color:#fff; font-weight:700; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding-top:10px; }
+  .chip { border:0; background:var(--chip); color:var(--ink); padding:8px 14px; border-radius:999px; font-size:.9rem; white-space:nowrap; }
+  .chip.on { background:var(--ink); color:var(--bg); }
+  h2 { font-size:1rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:22px 4px 10px; }
+  .deal { background:var(--card); border-radius:18px; overflow:hidden; margin-bottom:16px; box-shadow:0 2px 10px rgba(0,0,0,.07); }
+  .deal.hit { outline:3px solid var(--teal); }
+  .deal img { width:100%; aspect-ratio:4/5; object-fit:cover; display:block; background:#ddd; }
+  .body { padding:14px 16px 16px; }
+  .num { color:var(--muted); font-size:.85rem; font-weight:600; }
+  .title { font-size:1.1rem; font-weight:700; margin:4px 0 8px; line-height:1.3; }
+  .price { font-weight:800; font-size:1.1rem; } .was { color:var(--muted); text-decoration:line-through; margin-left:6px; }
+  .off { display:inline-block; background:#22c55e; color:#fff; font-weight:800; padding:3px 10px; border-radius:999px; font-size:.9rem; }
+  .asof, .ended { color:var(--muted); font-size:.8rem; margin-top:6px; }
+  .ended { color:#c2410c; }
+  a.shop { display:block; text-align:center; margin-top:12px; background:var(--accent); color:#fff; text-decoration:none;
+            padding:15px 12px; min-height:52px; border-radius:14px; font-size:1.05rem; font-weight:800; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  .note { color:var(--muted); font-size:.78rem; line-height:1.45; margin:24px 4px 0; }
 </style>
 </head>
 <body>
 <main>
-<h1>Today's Amazon Deals</h1>
-<p class="note">As an Amazon Associate I earn from qualifying purchases. Prices and availability are accurate as of the date/time shown and are subject to change. Any price and availability information displayed on Amazon at the time of purchase will apply.</p>
-<div class="deal">
-  <img src="https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m6b1270ccf6.jpg" alt="" loading="lazy">
-  <div>
-    <div class="num">Deal #4 · Deal</div>
+<header>
+  <div class="logo">C</div>
+  <h1>Clicksnagsave</h1>
+  <div class="handle">@clicksnagsave</div>
+  <p class="tagline">Unique tech finds on Amazon, 30%+ off. New picks every day.</p>
+  <a class="follow" href="https://www.instagram.com/clicksnagsave/">Follow on Instagram</a>
+</header>
+<div class="tools">
+  <form class="jump" onsubmit="jump(event)"><input id="q" inputmode="numeric" placeholder="Jump to deal #" aria-label="Deal number"><button>Go</button></form>
+  <div class="chips"><button class="chip on" data-cat="all">All</button><button class="chip" data-cat="Deal">Deal</button></div>
+</div>
+<h2>Today</h2>
+<div class="deal" id="deal-" data-cat="Deal">
+  <img src="https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m6b1270ccf6.jpg" alt="JBL Tune 730BT (2026): Wireless Over-Ear Headphones Bluetooth® 6.0 (Black)" loading="lazy">
+  <div class="body">
+    <div class="num">Deal · Deal</div>
     <div class="title">JBL Tune 730BT (2026): Wireless Over-Ear Headphones Bluetooth® 6.0 (Black)</div>
-    <span class="off" style="margin-left:0">50% off</span><div class="asof">Discount as of Dec 10, 2026 7:13 AM CST</div>
+    <span class="off">50% off</span><div class="asof">Discount as of Dec 10, 2026 7:13 AM CST</div>
     <a class="shop" href="https://link.amazon/B0aJBPTuK" rel="sponsored nofollow noopener" target="_blank">See today's price on Amazon</a>
   </div>
 </div>
-<div class="deal">
-  <img src="https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m44893985e1.jpg" alt="" loading="lazy">
-  <div>
-    <div class="num">Deal #3 · Deal</div>
+<div class="deal" id="deal-" data-cat="Deal">
+  <img src="https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m44893985e1.jpg" alt="Amazon Echo Spot, Smart alarm clock, Designed for Alexa+, Black" loading="lazy">
+  <div class="body">
+    <div class="num">Deal · Deal</div>
     <div class="title">Amazon Echo Spot, Smart alarm clock, Designed for Alexa+, Black</div>
-    <span class="off" style="margin-left:0">59% off</span><div class="asof">Discount as of Dec 10, 2026 7:13 AM CST</div>
+    <span class="off">59% off</span><div class="asof">Discount as of Dec 10, 2026 7:13 AM CST</div>
     <a class="shop" href="https://link.amazon/B0b7yUnCA" rel="sponsored nofollow noopener" target="_blank">See today's price on Amazon</a>
   </div>
 </div>
-<div class="deal">
-  <img src="https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m7a7c1a72a4.jpg" alt="" loading="lazy">
-  <div>
-    <div class="num">Deal #2 · Deal</div>
+<div class="deal" id="deal-" data-cat="Deal">
+  <img src="https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m7a7c1a72a4.jpg" alt="Euphro 10.1&#x27;&#x27; Digital Picture Frame with 32GB Storage, Digital Photo Frame with Touch Screen" loading="lazy">
+  <div class="body">
+    <div class="num">Deal · Deal</div>
     <div class="title">Euphro 10.1&#x27;&#x27; Digital Picture Frame with 32GB Storage, Digital Photo Frame with Touch Screen</div>
-    <span class="off" style="margin-left:0">40% off</span><div class="asof">Discount as of Dec 9, 2026 2:09 PM CST</div>
+    <span class="off">40% off</span><div class="asof">Discount as of Dec 9, 2026 2:09 PM CST</div>
     <a class="shop" href="https://link.amazon/B0hwCppnB" rel="sponsored nofollow noopener" target="_blank">See today's price on Amazon</a>
   </div>
 </div>
-<div class="deal">
-  <img src="https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m67920c3981.jpg" alt="" loading="lazy">
-  <div>
-    <div class="num">Deal #1 · Deal</div>
+<div class="deal" id="deal-" data-cat="Deal">
+  <img src="https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m67920c3981.jpg" alt="Today&#x27;s Amazon find" loading="lazy">
+  <div class="body">
+    <div class="num">Deal · Deal</div>
     <div class="title">Today&#x27;s Amazon find</div>
     
     <a class="shop" href="https://link.amazon/B07MkvQDq" rel="sponsored nofollow noopener" target="_blank">See today's price on Amazon</a>
   </div>
 </div>
+<p class="note">#ad · As an Amazon Associate I earn from qualifying purchases. Prices and availability are accurate as of the date/time shown and are subject to change. Any price and availability information displayed on Amazon at the time of purchase will apply. Images are illustrations, not the actual product, unless marked otherwise.</p>
 </main>
+<script>
+function jump(e) {
+  e.preventDefault();
+  var n = document.getElementById('q').value.replace(/[^0-9]/g, '');
+  var el = document.getElementById('deal-' + n);
+  document.querySelectorAll('.deal.hit').forEach(function (d) { d.classList.remove('hit'); });
+  if (el) { el.classList.add('hit'); el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  else { alert('Deal #' + n + ' is no longer listed. Deals stay here for 14 days.'); }
+}
+document.querySelectorAll('.chip').forEach(function (c) {
+  c.onclick = function () {
+    document.querySelectorAll('.chip').forEach(function (x) { x.classList.remove('on'); });
+    c.classList.add('on');
+    document.querySelectorAll('.deal').forEach(function (d) {
+      d.style.display = (c.dataset.cat === 'all' || d.dataset.cat === c.dataset.cat) ? '' : 'none';
+    });
+  };
+});
+if (location.hash.match(/^#\d+$/)) { document.getElementById('q').value = location.hash.slice(1); jump(new Event('submit')); }
+</script>
 </body>
 </html>
