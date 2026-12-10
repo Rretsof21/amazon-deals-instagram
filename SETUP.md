@@ -68,7 +68,7 @@ Add a repository **variable** `AUTO_PUBLISH` = `true`.
 ## Optional: AI illustrations for manual posts (free)
 
 Until the Amazon API is on, manual posts can show an AI-generated scene of the product
-(labelled "Illustration") instead of a text-only graphic. Uses Cloudflare Workers AI's free
+(with "Illustration, not the actual product" in the footer) instead of a text-only graphic. Uses Cloudflare Workers AI's free
 daily allowance (10,000 Neurons/day; each image is about 60).
 
 1. Sign up free at **https://dash.cloudflare.com/sign-up**.
