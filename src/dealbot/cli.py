@@ -330,6 +330,11 @@ def main(argv: list[str] | None = None) -> None:
         try:
             img = illustrate.generate("air fryer", "Home")
             print(f"[ai] Cloudflare illustration OK ({img.size[0]}x{img.size[1]})")
+            try:
+                answer = illustrate.ask_vision(img, "Is there an air fryer in this image? Answer yes or no.")
+                print(f"[ai] Product check OK (model answered: {answer!r})")
+            except Exception as exc:
+                print(f"[ai] Product check unavailable, images won't be checked: {exc}")
         except Exception as exc:
             print(f"[ai] Cloudflare illustration FAILED: {exc}")
             raise SystemExit(1)

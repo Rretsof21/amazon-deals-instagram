@@ -1,8 +1,8 @@
 """Optional AI illustrations for manual posts via Cloudflare Workers AI (free tier:
 10,000 Neurons/day; one 1024px flux-1-schnell image is roughly 60).
 
-Images are generic scenes generated from the product name, labelled
-"Illustration" on the graphic, so they are never passed off as the real item.
+Images show a generic version of the product type (taken from the product name),
+checked by a vision model; the card footer notes the image is an illustration.
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import re
 import requests
 
 MODEL = "@cf/black-forest-labs/flux-1-schnell"
+VISION_MODEL = "@cf/llava-hf/llava-1.5-7b-hf"
 SCENES = {
     "home": "on a tidy, bright modern kitchen counter or living room shelf",
     "electronics": "on a clean minimalist desk with soft daylight",
@@ -34,8 +35,59 @@ KNOWN_BRANDS = {"amazon", "apple", "samsung", "sony", "jbl", "bose", "ninja", "k
                 "ring", "blink", "roku", "philips", "oral-b", "lenovo", "hp", "dell", "logitech", "nespresso"}
 
 
+# Product types, longest first wins. Used to tell the image model WHAT to draw.
+PRODUCT_TYPES = """
+over-ear headphones|on-ear headphones|noise cancelling headphones|headphones|headset|earbuds|earphones
+bluetooth speaker|portable speaker|smart speaker|speaker|soundbar|subwoofer|smart display|alarm clock
+digital picture frame|picture frame|photo frame|e-reader|tablet|laptop|chromebook|monitor|keyboard|mouse
+webcam|microphone|charger|charging station|power bank|portable charger|cable|router|mesh wifi|camera
+security camera|doorbell|smart plug|smart bulb|light bulbs|streaming stick|streaming device|tv|television
+projector|smartwatch|fitness tracker|watch|hard drive|ssd|flash drive|memory card|game controller
+controller|gaming headset|printer|electric toothbrush|hair dryer|shaver|trimmer
+air fryer|blender|coffee maker|espresso machine|coffee grinder|kettle|toaster oven|toaster|microwave
+pressure cooker|multi-cooker|slow cooker|stand mixer|hand mixer|food processor|rice cooker|juicer
+waffle maker|ice maker|knife set|cookware set|frying pan|skillet|dutch oven|pots and pans|baking sheet
+cutting board|kitchen scale|meat thermometer|food storage containers|water bottle|tumbler|dish rack
+robot vacuum|cordless vacuum|vacuum cleaner|vacuum|mop|air purifier|humidifier|dehumidifier
+space heater|heater|tower fan|fan|desk lamp|floor lamp|lamp|string lights|mattress topper|mattress
+pillow|sheet set|sheets|comforter|blanket|towels|bath towels|rug|curtains|shower head|storage bins
+organizer|shelf|bookshelf|desk|office chair|chair|mirror|trash can|wall clock|clock|candle|diffuser
+""".strip().splitlines()
+PRODUCT_TYPES = sorted({t for line in PRODUCT_TYPES for t in line.split("|")}, key=len, reverse=True)
+_TYPE_RE = re.compile(r"\b(" + "|".join(re.escape(t) for t in PRODUCT_TYPES) + r")\b", re.I)
+# Device names whose titles don't always say what they are.
+ALIASES = {"echo show": "smart display with a screen", "echo dot": "small round smart speaker",
+           "echo pop": "small smart speaker", "echo spot": "small round smart alarm clock with a screen",
+           "kindle": "e-reader", "fire tv": "TV streaming stick", "fire tablet": "tablet", "airpods": "wireless earbuds",
+           "ring doorbell": "video doorbell", "roomba": "robot vacuum",
+           "jbl clip": "small portable bluetooth speaker with a carabiner clip", "jbl flip": "portable bluetooth speaker",
+           "jbl charge": "portable bluetooth speaker", "jbl go": "small portable bluetooth speaker",
+           "beats pill": "portable bluetooth speaker", "bose soundlink": "portable bluetooth speaker"}
+DESCRIPTORS = {"wireless", "bluetooth", "portable", "waterproof", "smart", "digital", "cordless", "electric",
+               "stainless", "steel", "glass", "wooden", "ceramic", "compact", "mini", "large", "rechargeable",
+               "noise", "cancelling", "over-ear", "true", "hd", "led", "white", "black", "silver", "gray",
+               "grey", "blue", "red", "green", "pink", "graphite", "glacier", "charcoal"}
+
+
+def product_type(title: str) -> str:
+    """What the item IS, in plain words ("wireless over-ear headphones"), or "" if unknown."""
+    low = title.lower()
+    for key, words in ALIASES.items():
+        if key in low:
+            return words
+    m = _TYPE_RE.search(low)
+    if not m:
+        return ""
+    before = re.findall(r"[a-z-]+", low[:m.start()])[-3:]
+    extra = [w for w in before if w in DESCRIPTORS and w not in m.group(1)]
+    return " ".join(extra + [m.group(1)])
+
+
 def generic_subject(title: str) -> str:
-    """Strip brand names and model numbers so the AI draws a generic item, not a logo."""
+    """A brand-free description of the item for the image model."""
+    kind = product_type(title)
+    if kind:
+        return kind
     words = re.sub(r"[,(].*$", "", title).split()  # keep the part before the first comma/bracket
     if len(words) > 2:
         words = words[1:]  # first word of a product title is almost always the brand
@@ -45,27 +97,20 @@ def generic_subject(title: str) -> str:
 
 
 def build_prompt(title: str, category: str) -> str:
+    subject = generic_subject(title)
     scene = SCENES.get(category.lower(), "in a bright, stylish home setting")
-    return (f"Professional lifestyle product photography of a generic, unbranded {generic_subject(title)}, "
-            f"{scene}. Product in the upper half of the frame with calm, uncluttered space below. "
-            "Warm natural light, soft shadows, shallow depth of field, modern aesthetic, "
-            "Instagram advertising style, vibrant but natural colors. "
+    return (f"A {subject}. Close-up hero product photo: the {subject} is the main subject, large, "
+            f"sharp and centered in the upper half of the frame, {scene} as a softly blurred background. "
+            "Calm, uncluttered space below the product. Warm natural light, soft shadows, modern aesthetic, "
+            "Instagram advertising style, vibrant but natural colors. Generic unbranded design. "
             "Absolutely no text, letters, words, logos, labels or brand marks anywhere. No people.")
 
 
-def generate(title: str, category: str, session: requests.Session | None = None):
-    """Returns a PIL image, or raises IllustrationError."""
-    from PIL import Image
-
+def _run(http, model: str, payload: dict) -> dict:
     account = os.environ["CLOUDFLARE_ACCOUNT_ID"].strip()
     token = os.environ["CLOUDFLARE_API_TOKEN"].strip()
-    http = session or requests.Session()
-    resp = http.post(
-        f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{MODEL}",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"prompt": build_prompt(title, category), "steps": 6},
-        timeout=120,
-    )
+    resp = http.post(f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}",
+                     headers={"Authorization": f"Bearer {token}"}, json=payload, timeout=120)
     try:
         body = resp.json()
     except ValueError:
@@ -73,7 +118,46 @@ def generate(title: str, category: str, session: requests.Session | None = None)
     if resp.status_code != 200 or body.get("success") is False:
         errors = body.get("errors") or [{"message": resp.text[:200]}]
         raise IllustrationError(f"Cloudflare AI error {resp.status_code}: {errors[0].get('message')}")
-    b64 = (body.get("result") or {}).get("image") or body.get("image")
-    if not b64:
-        raise IllustrationError("Cloudflare AI response had no image")
-    return Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
+    return body.get("result") or body
+
+
+def ask_vision(img, question: str, session=None) -> str:
+    small = img.copy()
+    small.thumbnail((384, 384))
+    buf = io.BytesIO()
+    small.save(buf, "JPEG", quality=85)
+    result = _run(session or requests.Session(), VISION_MODEL,
+                  {"image": list(buf.getvalue()), "max_tokens": 5, "prompt": question})
+    return str(result.get("description") or result.get("response") or "").strip()
+
+
+def shows_product(http, img, subject: str) -> bool:
+    """Ask a small vision model whether the picture really shows the product. Fails open."""
+    try:
+        answer = ask_vision(img, f"Is there a {subject} clearly visible in this image? Answer only yes or no.", http)
+    except Exception:
+        return True
+    return not answer.lower().startswith("no")
+
+
+def generate(title: str, category: str, session: requests.Session | None = None, attempts: int = 3):
+    """Returns a PIL image of the product, or raises IllustrationError.
+
+    When the product type is known, each image is checked by a vision model and redrawn
+    (up to `attempts` times) if the product isn't in it.
+    """
+    from PIL import Image
+
+    http = session or requests.Session()
+    subject = generic_subject(title)
+    check = bool(product_type(title))
+    img = None
+    for i in range(attempts if check else 1):
+        result = _run(http, MODEL, {"prompt": build_prompt(title, category), "steps": 6, "seed": 1000 + i})
+        b64 = result.get("image")
+        if not b64:
+            raise IllustrationError("Cloudflare AI response had no image")
+        img = Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
+        if not check or shows_product(http, img, subject):
+            return img
+    raise IllustrationError(f"AI images didn't show the {subject} after {attempts} tries")

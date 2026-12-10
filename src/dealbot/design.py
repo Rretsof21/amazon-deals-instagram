@@ -120,7 +120,7 @@ def _pill(d, xy, text, fnt, fill, color, pad_x=34, pad_y=18):
     return h
 
 
-def _bottom_block(img, deal: dict, eyebrow_color=YELLOW):
+def _bottom_block(img, deal: dict, eyebrow_color=YELLOW, illustrated: bool = False):
     from PIL import ImageDraw
     d = ImageDraw.Draw(img)
     title_fnt, lines, size = _fit_title(d, deal["title"], W - 2 * MARGIN)
@@ -138,7 +138,9 @@ def _bottom_block(img, deal: dict, eyebrow_color=YELLOW):
         d.text((MARGIN, y), line, font=title_fnt, fill=WHITE)
         y += line_h
     _pill(d, (MARGIN, cta_y), "Shop now  ·  link in bio", font("Bold", 38), WHITE, INK, pad_x=40, pad_y=20)
-    d.text((MARGIN, foot_y), "#ad  ·  Prices change often, check Amazon for today's price",
+    foot = ("#ad  ·  Illustration, not the actual product  ·  Check Amazon for price" if illustrated
+            else "#ad  ·  Prices change often, check Amazon for today's price")
+    d.text((MARGIN, foot_y), foot,
            font=font("Medium", 24), fill=MUTED)
 
 
@@ -149,8 +151,6 @@ def render(deal: dict, photo=None):
         img = ImageOps.fit(photo.convert("RGB"), (W, H), method=Image.LANCZOS,
                            centering=(0.5, 0.35)).convert("RGBA")
         _vertical_shade(img, start=0.38, max_alpha=235)
-        _overlay(img, lambda o: _pill(o, (MARGIN - 8, MARGIN), "AI illustration", font("Medium", 24),
-                                      (0, 0, 0, 140), WHITE, pad_x=20, pad_y=10))
     else:
         c1, c2 = GRADIENTS.get((deal.get("category") or "").lower(), DEFAULT_GRADIENT)
         img = _gradient(c1, c2)
@@ -162,7 +162,7 @@ def render(deal: dict, photo=None):
         _vertical_shade(img, start=0.5, max_alpha=120)
     if deal.get("percent_off"):
         _badge(img, int(deal["percent_off"]))
-    _bottom_block(img, deal, YELLOW if photo is not None else WHITE)
+    _bottom_block(img, deal, YELLOW if photo is not None else WHITE, illustrated=photo is not None)
     return img.convert("RGB")
 
 

@@ -426,7 +426,7 @@ def test_ai_illustration_card(cfg, state, tmp_path, monkeypatch):
     gh.issues[1].update(state="closed", state_reason="completed")
     cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
     assert len(state["queue"]) == 2 and len(list(tmp_path.glob("*.jpg"))) == 2
-    assert "no text" in prompts[0].lower() and "unbranded Air Fryer" in prompts[0] and "Ninja" not in prompts[0]
+    assert "no text" in prompts[0].lower() and "A air fryer." in prompts[0] and "Ninja" not in prompts[0]
     assert "Illustration failed" in gh.comments[-1][1]
     with Image.open(tmp_path / f"{state['queue'][0]['asin']}.jpg") as im:
         assert im.size == (1080, 1350) and im.getpixel((300, 400))[0] > 150  # photo fills the frame
@@ -455,6 +455,46 @@ def test_cloudflare_request(monkeypatch):
     url, headers, body = calls[0]
     assert url.endswith("/accounts/acct/ai/run/@cf/black-forest-labs/flux-1-schnell")
     assert headers["Authorization"] == "Bearer tok" and body["steps"] == 6
+    # product type known, so a vision check ran after the image
+    assert calls[1][0].endswith("/ai/run/@cf/llava-hf/llava-1.5-7b-hf") and "air fryer" in calls[1][2]["prompt"]
+
+
+def test_product_type_from_titles():
+    from dealbot import illustrate as il
+    assert il.product_type("JBL Tune 730BT (2026): Wireless Over-Ear Headphones, Bluetooth 5.3") == "wireless over-ear headphones"
+    assert "alarm clock" in il.product_type("Amazon Echo Spot, Smart alarm clock, Designed for sleep")
+    assert "smart display" in il.product_type("Amazon Echo Show 8 Vibrant HD 8.7 display Graphite Amazon")
+    assert il.product_type("Euphro 10.1'' Digital Picture Frame with 32GB Storage") == "digital picture frame"
+    assert il.product_type("JBL Clip Ultra Portable Waterproof Integrated") .find("speaker") >= 0
+    p = il.build_prompt("JBL Tune 730BT (2026): Wireless Over-Ear Headphones", "Electronics")
+    assert "over-ear headphones" in p and "JBL" not in p
+
+
+def test_redraws_when_product_missing(monkeypatch):
+    import base64, io
+    from PIL import Image
+    from dealbot import illustrate
+    buf = io.BytesIO(); Image.new("RGB", (8, 8)).save(buf, "JPEG")
+    answers = iter(["No", "No", "Yes"]); seeds = []
+
+    class Resp:
+        status_code = 200; text = ""
+        def __init__(self, b): self.b = b
+        def json(self): return {"success": True, "result": self.b}
+
+    class S:
+        def post(self, url, headers=None, json=None, timeout=None):
+            if "llava" in url:
+                return Resp({"description": next(answers)})
+            seeds.append(json["seed"]); return Resp({"image": base64.b64encode(buf.getvalue()).decode()})
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a"); monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "t")
+    illustrate.generate("Wireless Headphones", "Electronics", session=S())
+    assert len(seeds) == 3 and len(set(seeds)) == 3
+    answers2 = iter(["no"] * 3)
+    S.post_orig = S.post
+    answers = answers2
+    with pytest.raises(illustrate.IllustrationError):
+        illustrate.generate("Wireless Headphones", "Electronics", session=S())
 
 
 def test_name_from_full_amazon_url():
