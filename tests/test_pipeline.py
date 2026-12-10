@@ -713,3 +713,10 @@ def test_weekly_report():
     title, body = weekly.build_report(state, IG(), NOW + timedelta(days=1), "America/Chicago")
     assert title.startswith("📊 Weekly results") and body.count("| Carousel |") == 2  # one post row, one average row
     assert "Best format this week: Reels" in body and "| Reels | 1 | 300 |" in body
+
+
+def test_how_to_shop_guide_renders():
+    from dealbot.design import render_how_to_shop, W, H
+    from dealbot.cli import GUIDE_CAPTION
+    assert render_how_to_shop().size == (W, H)
+    assert "#ad" in GUIDE_CAPTION and GUIDE_CAPTION.count("#") <= 5

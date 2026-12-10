@@ -422,6 +422,18 @@ def _record_post(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: s
     return record
 
 
+GUIDE_CAPTION = (
+    "How to shop our deals 👇\n\n"
+    "1. Find the deal number on the post\n"
+    "2. Tap the link in our bio\n"
+    "3. Tap that deal number to open it on Amazon\n\n"
+    "Or comment LINK on any post and we'll DM you the link.\n\n"
+    "#ad As an Amazon Associate we earn from qualifying purchases. "
+    "Prices and discounts change fast, so check Amazon for the current price.\n\n"
+    "#techfinds #amazonfinds #gadgets #dealsoftheday"
+)
+
+
 # ---------------------------------------------------------------- main
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="dealbot")
@@ -440,7 +452,18 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("weekly")
     sub.add_parser("check-instagram")
     sub.add_parser("check-illustration")
+    sub.add_parser("post-guide", help="publish the pinned 'How to shop' post (docs/guide/how-to-shop.jpg)")
     args = parser.parse_args(argv)
+
+    if args.cmd == "post-guide":
+        from .instagram import Instagram
+        repo = os.environ.get("GITHUB_REPOSITORY", "")
+        url = f"https://raw.githubusercontent.com/{repo}/main/docs/guide/how-to-shop.jpg"
+        ig = Instagram(require_env("IG_USER_ID"), require_env("IG_ACCESS_TOKEN"))
+        media_id = ig.publish_image(url, GUIDE_CAPTION)
+        print(f"Posted How to shop guide: {ig.permalink(media_id) or media_id}")
+        print("Pin it: open the post in the Instagram app, tap ... then Pin to your profile.")
+        raise SystemExit(0)
 
     if args.cmd == "check-instagram":
         from .instagram import diagnose

@@ -193,3 +193,46 @@ def render_cover(title: str, subtitle: str = "Swipe for today's finds  »", foot
     _pill(d, (MARGIN, y + 40), subtitle, font("Bold", 40), WHITE, INK, pad_x=40, pad_y=20)
     d.text((MARGIN, H - MARGIN - 28), footer, font=font("Medium", 26), fill=WHITE)
     return img.convert("RGB")
+
+
+HOW_TO_SHOP_STEPS = [
+    "Find the deal number on the post",
+    "Tap the link in our bio",
+    "Tap that deal number to open it on Amazon",
+]
+
+
+def render_how_to_shop(page: str = "rretsof21.github.io/amazon-deals-instagram",
+                       keyword: str = "LINK"):
+    """Pinned explainer post: how to get from a post to the Amazon listing."""
+    from PIL import ImageDraw
+    img = _gradient((71, 118, 230), (142, 84, 233))
+    _overlay(img, lambda o: (o.ellipse([W - 520, -200, W + 200, 520], fill=(255, 255, 255, 40)),
+                             o.ellipse([-260, 820, 380, 1460], fill=(255, 255, 255, 28))))
+    d = ImageDraw.Draw(img)
+    y = 150
+    _spaced(d, (MARGIN, y), "CLICKSNAGSAVE", font("SemiBold", 34), YELLOW)
+    y += 70
+    big = font("ExtraBold", 108)
+    for line in ("How to shop", "our deals"):
+        d.text((MARGIN, y), line, font=big, fill=WHITE)
+        y += 122
+    y += 50
+    num_f, step_f = font("ExtraBold", 48), font("SemiBold", 44)
+    for i, step in enumerate(HOW_TO_SHOP_STEPS, 1):
+        d.ellipse([MARGIN, y, MARGIN + 84, y + 84], fill=WHITE)
+        tw = d.textlength(str(i), font=num_f)
+        d.text((MARGIN + 42 - tw / 2, y + 12), str(i), font=num_f, fill=INK)
+        lines = _wrap(d, step, step_f, W - 2 * MARGIN - 120)
+        ty = y + (84 - len(lines) * 56) // 2 + 4
+        for line in lines:
+            d.text((MARGIN + 120, ty), line, font=step_f, fill=WHITE)
+            ty += 56
+        y += max(84, len(lines) * 56) + 54
+    y += 10
+    _pill(d, (MARGIN, y), f"Or comment {keyword} and we'll DM you the link", font("Bold", 36),
+          WHITE, INK, pad_x=36, pad_y=20)
+    d.text((MARGIN, H - MARGIN - 70), page, font=font("Medium", 30), fill=WHITE)
+    d.text((MARGIN, H - MARGIN - 28), "#ad  ·  As an Amazon Associate we earn from qualifying purchases",
+           font=font("Medium", 24), fill=MUTED)
+    return img.convert("RGB")
