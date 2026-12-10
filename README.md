@@ -21,10 +21,11 @@ name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in
 
 - **Niche: unique tech finds.** Categories Gadgets and Home tech, stylized (not photo-realistic)
   AI illustrations, hashtags and captions to match. All of it lives in `config.yml`.
-- **Daily mix:** 3 deals a day. At 1 PM the first goes out as a 7-second **Reel** (zooming illustration,
-  popping % badge). At 6 PM the rest go out as one **carousel** with a cover slide, plus the Reel's deal
-  as a slide. In gift seasons the cover becomes a gift guide ("Unique tech gift ideas" until Dec 24,
-  Valentine's, Mother's/Father's Day, back to school). Every deal is also posted as a **Story**.
+- **Daily mix:** up to 10 deals a day, 3 feed posts: 9 AM single post, 1 PM 7-second **Reel** (zooming illustration,
+  popping % badge), and at 6 PM the rest as one **carousel** (cover + up to 9 deals). In gift seasons the
+  cover becomes a gift guide ("Unique tech gift ideas" until Dec 24, Valentine's, Mother's/Father's Day,
+  back to school). Then about once an hour (9 AM to 10 PM) one deal gets a **Story** and a Facebook /
+  Threads post, so every deal is seen several times without crowding the feed.
 - Every deal gets a permanent **deal number**: on the graphic, in the caption ("Link in bio, deal #12")
   and on the link page.
 - **Captions:** `#ad`, % off and what the item is, deal number, a question to invite comments,

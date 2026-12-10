@@ -34,16 +34,17 @@ repeat_cooldown_days: 14
 # How many candidate deals go into each morning's approval issue.
 candidates_per_day: 9
 
-# Daily mix: 1 Reel + 1 carousel, with a Story for every deal. Times are local (`timezone`).
-post_slots: ["13:00", "18:00"]
+# Daily mix (3 feed posts): 9 AM single post, 1 PM Reel, 6 PM carousel with the rest.
+# Then one deal an hour (9 AM to 10 PM) gets a Story and a Facebook/Threads post.
+post_slots: ["09:00", "13:00", "18:00"]
 # This slot posts the first queued deal as a Reel (animated card). "" = no Reels.
 reel_slot: "13:00"
-# This slot posts the rest of the day's deals as one carousel (with a cover slide),
-# plus today's Reel deal again as a slide. "" = one deal per slot instead.
+# This slot posts the rest of the day's deals as one carousel (cover + up to 9 deals).
+# "" = one deal per slot instead.
 carousel_slot: "18:00"
-# How many deals the morning checklist asks for.
-deals_per_day: 3
-# Post each deal as a Story too (a 7-second video; the API can't add link stickers).
+# Most deals the morning checklist takes (1 Reel + the rest in one carousel, max 10 slides with the cover).
+deals_per_day: 10
+# Post each deal as a Story, spread out one per hour (7-second video; the API can't add link stickers).
 stories: true
 # Cross-post every Instagram post to these, where links are clickable.
 # Facebook uses your Page token; Threads needs secrets THREADS_USER_ID and THREADS_ACCESS_TOKEN.

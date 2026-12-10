@@ -111,8 +111,8 @@ def test_config_matches_user_choices(cfg):
     assert cfg.min_stars == 4
     assert [c.search_index for c in cfg.categories] == ["Electronics", "HomeAndKitchen"]
     real = load_config()
-    assert real.post_slots == ["13:00", "18:00"] and real.reel_slot == "13:00" and real.carousel_slot == "18:00"
-    assert real.stories and real.deals_per_day == 3 and [c.name for c in real.categories] == ["Gadgets", "Home tech"]
+    assert real.post_slots == ["09:00", "13:00", "18:00"] and real.reel_slot == "13:00" and real.carousel_slot == "18:00"
+    assert real.stories and real.deals_per_day == 10 and [c.name for c in real.categories] == ["Gadgets", "Home tech"]
     from datetime import date
     assert real.carousel_title(date(2026, 12, 10)) == "Unique tech gift ideas"
     assert real.carousel_title(date(2026, 3, 10)) == "Today's unique tech finds"
@@ -226,7 +226,7 @@ def test_auto_publish_queues_directly(monkeypatch, state):
     cfg = load_config()
     api = FakeAmazon({"Electronics": [item(f"B00000000{i}", 40 + i) for i in range(1, 6)]})
     cli.cmd_find(cfg, state, api, None, NOW, log=lambda *_: None)
-    assert len(state["queue"]) == 3 and state["pending"] is None
+    assert len(state["queue"]) == 5 and state["pending"] is None  # all 5 found, up to deals_per_day
 
 
 def test_stale_queue_dropped(cfg, state):
@@ -649,25 +649,40 @@ def test_daily_mix_reel_then_carousel_with_stories(cfg, state, tmp_path, monkeyp
     gh = FakeGitHub()
     morning = dt(2026, 12, 10, 13, 5, tzinfo=tzu.utc)  # 7:05 AM CST
     cli.cmd_find_manual(real, state, gh, morning, log=lambda *_: None)
-    gh.issues[1]["body"] += ("\nhttps://amzn.to/A1 | Mini projector | 35%\n"
-                             "https://amzn.to/B2 | Smart lamp | Home tech\nhttps://amzn.to/C3 | Desk fan | 40%\n")
+    gh.issues[1]["body"] += "".join(f"\nhttps://amzn.to/A{i} | Gadget {i} | 35%" for i in range(5))
     gh.issues[1].update(state="closed", state_reason="completed")
     cli.cmd_approve(real, state, gh, 1, morning, log=lambda *_: None)
     assert (tmp_path / "cover-2026-12-10.jpg").exists()
 
     class IG(FakeInstagram):
-        stories, carousels = [], []
+        def __init__(self):
+            super().__init__(); self.stories, self.carousels = [], []
         def publish_story_video(self, path): self.stories.append(path.name); return "s"
         def publish_carousel(self, urls, caption): self.carousels.append((urls, caption)); return "c1"
-    ig = IG()
-    assert cli.cmd_publish(real, state, None, ig, dt(2026, 12, 10, 19, 10, tzinfo=tzu.utc), log=lambda *_: None)["media_type"] == "REELS"
-    assert len(ig.reels) == 1 and len(ig.stories) == 1 and not ig.posts
-    rec = cli.cmd_publish(real, state, None, ig, dt(2026, 12, 11, 0, 10, tzinfo=tzu.utc), log=lambda *_: None)
-    urls, caption = ig.carousels[0]
-    assert rec["media_type"] == "CAROUSEL" and len(urls) == 4 and urls[0].endswith("cover-2026-12-10.jpg")
-    assert caption.startswith("#ad Unique tech gift ideas: 3 finds") and "deals #1, #2, #3" in caption
-    assert state["queue"] == [] and len(ig.stories) == 3 and not ig.posts
 
+    class Poster:
+        name = "Facebook"
+        def __init__(self): self.posts = []
+        def post(self, records, log, title=""): self.posts.append([r["deal_no"] for r in records])
+    ig, fb = IG(), Poster()
+    at = lambda h, m=11: dt(2026, 12, 10, h, m, tzinfo=tzu.utc)  # UTC; CST = UTC-6
+    def run(t):
+        cli.cmd_publish(real, state, None, ig, t, log=lambda *_: None, extras=[fb])
+        cli.cmd_drip(real, state, ig, [fb], t, log=lambda *_: None)
+    run(at(15))                       # 9 AM: single image (deal 1) + first drip
+    assert len(ig.posts) == 1 and ig.stories == ["story.mp4"] and fb.posts == [[1]]
+    run(at(15, 41))                   # 9:41: too soon for the next drip
+    assert len(ig.stories) == 1
+    run(at(19))                       # 1 PM: Reel (deal 2) + drip
+    assert len(ig.reels) == 1 and fb.posts == [[1], [2]]
+    run(dt(2026, 12, 11, 0, 11, tzinfo=tzu.utc))   # 6 PM: carousel with deals 3-5
+    urls, caption = ig.carousels[0]
+    assert len(urls) == 4 and urls[0].endswith("cover-2026-12-10.jpg") and "deals #3, #4, #5" in caption
+    assert state["queue"] == []
+    for h in (1, 2, 3):
+        run(dt(2026, 12, 11, h, 11, tzinfo=tzu.utc))
+    assert fb.posts == [[1], [2], [3], [4], [5]] and len(ig.stories) == 5 and state["drip"] == []
+    run(dt(2026, 12, 11, 5, 11, tzinfo=tzu.utc))   # 11 PM: quiet hours, nothing left anyway
 
 def test_crosspost_messages_and_tags():
     from dealbot import crosspost
@@ -731,3 +746,33 @@ def test_threads_user_id_defaults_to_me(monkeypatch):
     cfg = SimpleNamespace(crosspost={"threads": True}, tracking_ids={})
     (th,) = crosspost.from_env(cfg)
     assert th.user_id == "me"
+
+
+def test_ten_deals_fill_one_carousel(cfg, state, tmp_path, monkeypatch):
+    from datetime import datetime as dt, timezone as tzu
+    monkeypatch.setattr(manual, "CARDS_DIR", tmp_path)
+    monkeypatch.setattr(manual.make_card, "__defaults__", (tmp_path,))
+    monkeypatch.setattr(cli, "image_ready", lambda url: True)
+    real = load_config()
+    real.stories = False
+    assert real.deals_per_day == 10
+    gh = FakeGitHub()
+    morning = dt(2026, 12, 10, 13, 5, tzinfo=tzu.utc)
+    cli.cmd_find_manual(real, state, gh, morning, log=lambda *_: None)
+    assert "up to 10" in gh.issues[1]["body"]
+    gh.issues[1]["body"] += "".join(f"\nhttps://amzn.to/X{i} | Gadget {i} | 30%" for i in range(12))
+    gh.issues[1].update(state="closed", state_reason="completed")
+    cli.cmd_approve(real, state, gh, 1, morning, log=lambda *_: None)
+    assert len(state["queue"]) == 10
+    state["queue"] += [dict(state["queue"][0], asin="extra", deal_no=99)]  # an 11th from another day
+
+    class IG(FakeInstagram):
+        carousels = []
+        def publish_carousel(self, urls, caption): self.carousels.append(urls); return "c1"
+    ig = IG()
+    for t in (dt(2026, 12, 10, 15, 11, tzinfo=tzu.utc), dt(2026, 12, 10, 19, 11, tzinfo=tzu.utc),
+              dt(2026, 12, 11, 0, 11, tzinfo=tzu.utc)):
+        cli.cmd_publish(real, state, None, ig, t, log=lambda *_: None)
+    assert len(ig.posts) == 1 and len(ig.reels) == 1
+    assert len(ig.carousels[0]) == 10  # cover + 9 deals
+    assert state["queue"] == []  # 1 + 1 + 9 = all 11

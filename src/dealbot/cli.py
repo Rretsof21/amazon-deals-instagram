@@ -203,7 +203,7 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
                                        if c.get("author_association") in manual.TRUSTED]
     partner = os.environ.get("AMAZON_PARTNER_TAG", "").strip() or None
     picks, problems = manual.parse_manual_lines(
-        texts, [c.name for c in cfg.categories], partner, limit=cfg.deals_per_day * 3)
+        texts, [c.name for c in cfg.categories], partner, limit=cfg.deals_per_day)
     queued = {d["asin"] for d in state["queue"]}
     picks = [d for d in picks if d["asin"] not in queued]
     use_ai = illustrate.configured()
@@ -242,6 +242,9 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
 
 
 # ---------------------------------------------------------------- publish
+MAX_SLIDES = 10  # Instagram carousel limit, cover included
+
+
 def _cover_id(cfg: Config, now: datetime) -> str:
     return f"cover-{now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()}"
 
@@ -294,7 +297,7 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
             except Exception:
                 state["queue"].insert(0, deal)  # keep it for the next try
                 raise
-            _after_post(cfg, ig, [rec], log, extras)
+            _after_post(cfg, state, [rec])
             return rec
         if api is None:
             log(f"Skipping {deal['asin']}: API deal but the Amazon API is not configured")
@@ -321,7 +324,7 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
         except Exception:
             state["queue"].insert(0, deal)
             raise
-        _after_post(cfg, None, [rec], log, extras)  # no Stories from Amazon images
+        _after_post(cfg, state, [rec])
         return rec
     log("Queue is empty; nothing to post.")
     return None
@@ -336,17 +339,17 @@ def image_ready(url: str) -> bool:
 
 
 def _publish_carousel(cfg: Config, state: dict, ig, slot: str | None, now: datetime, log, extras) -> dict | None:
-    """Today's Reel deal(s) plus queued manual deals as one carousel with a cover slide.
+    """The rest of the day's queued manual deals as one carousel with a cover slide.
     Returns None (so a single post is made instead) when there are fewer than 2 deals."""
     tz = ZoneInfo(cfg.timezone)
     today = now.astimezone(tz).date()
     posted_ids = {p["asin"] for p in state["posted"]}
     queued = [d for d in state["queue"] if d.get("source") == "manual" and d["asin"] not in posted_ids
-              and now - datetime.fromisoformat(d["found_at"]) < timedelta(hours=cfg.manual_max_age_hours)][:4]
-    earlier = [p for p in state["posted"] if p.get("media_type") == "REELS" and p.get("image_url")
-               and datetime.fromisoformat(p["posted_at"]).astimezone(tz).date() == today][:2]
-    deals = (earlier + queued)[:5]
-    if len(deals) < 2 or not queued:
+              and now - datetime.fromisoformat(d["found_at"]) < timedelta(hours=cfg.manual_max_age_hours)]
+    # Instagram allows 10 slides: the cover + up to 9 deals. Extras wait for tomorrow.
+    deals = queued[:MAX_SLIDES - 1]
+    queued = deals
+    if len(deals) < 2:
         return None
     if not all(image_ready(d["image_url"]) for d in deals):
         log("A carousel graphic isn't reachable yet; posting a single deal instead.")
@@ -369,31 +372,52 @@ def _publish_carousel(cfg: Config, state: dict, ig, slot: str | None, now: datet
     if slot:
         state["slots_done"].setdefault(today.isoformat(), []).append(slot)
     log(f"Posted carousel '{title}' with {len(deals)} deals as media {media_id}")
-    _after_post(cfg, ig, records, log, extras)
+    _after_post(cfg, state, records)
     return records[0]
 
 
-def _after_post(cfg: Config, ig, records: list[dict], log, extras=None) -> None:
-    """Stories and cross-posts. Never fails the main post."""
+def _after_post(cfg: Config, state: dict, records: list[dict]) -> None:
+    """Queue each posted deal for the hourly drip (Story + Facebook + Threads)."""
+    drip = state.setdefault("drip", [])
+    known = {d["asin"] for d in drip}
+    drip.extend(r for r in records if r["asin"] not in known)
+
+
+DRIP_HOURS = (9, 22)          # local hours when drip posts go out
+DRIP_GAP = timedelta(minutes=50)
+
+
+def cmd_drip(cfg: Config, state: dict, ig, extras, now: datetime, log=print, force: bool = False) -> dict | None:
+    """One deal per hour through the day: its Story (manual deals) and its Facebook/Threads post.
+    Never fails the run."""
     import tempfile
     from . import reel as reel_mod
-    if ig is not None and cfg.stories:
-        for rec in records:
-            if rec.get("source") != "manual":
-                continue
-            try:
-                with tempfile.TemporaryDirectory() as tmp:
-                    path = reel_mod.make_reel(rec, Path(tmp) / "story.mp4", manual.load_photo(rec))
-                    ig.publish_story_video(path)
-                log(f"Story posted for deal #{rec.get('deal_no')}")
-            except Exception as exc:
-                log(f"Story failed for deal #{rec.get('deal_no')}: {exc}")
-    title = cfg.carousel_title(datetime.now().date()) if len(records) > 1 else ""
+    drip = state.setdefault("drip", [])
+    if not drip:
+        return None
+    local = now.astimezone(ZoneInfo(cfg.timezone))
+    last = state.get("last_drip")
+    if not force:
+        if not DRIP_HOURS[0] <= local.hour < DRIP_HOURS[1]:
+            return None
+        if last and now - datetime.fromisoformat(last) < DRIP_GAP:
+            return None
+    rec = drip.pop(0)
+    state["last_drip"] = now.isoformat()
+    if ig is not None and cfg.stories and rec.get("source") == "manual":
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = reel_mod.make_reel(rec, Path(tmp) / "story.mp4", manual.load_photo(rec))
+                ig.publish_story_video(path)
+            log(f"Story posted for deal #{rec.get('deal_no')}")
+        except Exception as exc:
+            log(f"Story failed for deal #{rec.get('deal_no')}: {exc}")
     for poster in (extras or []):
         try:
-            poster.post(records, log, title)
+            poster.post([rec], log)
         except Exception as exc:
-            log(f"{poster.name} cross-post failed: {exc}")
+            log(f"{poster.name} cross-post failed for deal #{rec.get('deal_no')}: {exc}")
+    return rec
 
 
 def _record_reel(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: str | None,
@@ -527,6 +551,7 @@ def main(argv: list[str] | None = None) -> None:
                 if not cmd_publish(cfg, state, api, ig, now, force=args.force, reel=reel,
                                    carousel=carousel, extras=extras):
                     break
+            cmd_drip(cfg, state, ig, extras, now)
     finally:
         manual.cleanup_cards(state)
         build_site(state, now, cfg.timezone, brand=cfg.brand, handle=cfg.instagram_handle)

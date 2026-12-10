@@ -8,7 +8,7 @@ from pathlib import Path
 from .config import ROOT
 
 STATE_PATH = ROOT / "data" / "state.json"
-EMPTY = {"history": {}, "pending": None, "queue": [], "posted": [], "slots_done": {}}
+EMPTY = {"history": {}, "pending": None, "queue": [], "posted": [], "slots_done": {}, "drip": []}
 
 
 def load_state(path: Path = STATE_PATH) -> dict:

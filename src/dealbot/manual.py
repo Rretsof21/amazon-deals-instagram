@@ -39,15 +39,18 @@ def render_manual_issue(max_deals: int, categories: list[str], *, owner: str = "
     out += [
         "## Today's steps",
         "",
-        f"1. **Find up to {max_deals} deals** on [Amazon Today's Deals](https://www.amazon.com/deals) "
+        f"1. **Find 3 to {max_deals} deals** on [Amazon Today's Deals](https://www.amazon.com/deals) "
         "(or the **Deals** tab in the Amazon app). Theme: **unique tech finds**, gadgets people haven't seen "
         "and would send to a friend. 30%+ off, 4+ stars.",
         "2. **Copy each link**: in the app tap **Share → Copy**; on a computer use the **SiteStripe** bar "
         "(Get Link → Text). Your tracking tag is included automatically.",
-        "3. **Paste them as a comment below**, one per line, with a **short name** (required) and the % off:",
+        f"3. **Paste them as a comment below**, one per line (up to {max_deals}), with a **short name** (required) "
+        "and the % off. Deal 1 posts at 9 AM, deal 2 is the 1 PM Reel, and the rest go into the 6 PM carousel. "
+        "Through the day each deal also gets a Story and a Facebook/Threads post, about one an hour. "
+        "Put your best finds first.",
         "",
         "```",
-        *[f"LINK | short product name | 30% | {categories[k % len(categories)]}" for k in range(max_deals)],
+        *[f"LINK | short product name | 30% | {categories[k % len(categories)]}" for k in range(min(3, max_deals))],
         "```",
         f"   The name is needed for the graphic and caption (from the app's share text it's picked up "
         f"automatically). Category: {cats} (default {categories[0] if categories else 'none'}). "
@@ -241,7 +244,7 @@ def cleanup_cards(state: dict, out_dir: Path = CARDS_DIR) -> None:
     if out_dir.exists():  # carousel covers are kept for 3 days
         cutoff = time.time() - 3 * 86400
         keep |= {f.stem for f in out_dir.glob("cover-*.jpg") if f.stat().st_mtime > cutoff}
-    queued = {d["asin"] for d in state.get("queue", [])}
+    queued = {d["asin"] for d in state.get("queue", []) + state.get("drip", [])}
     if PHOTOS_DIR.exists():
         for f in PHOTOS_DIR.glob("*.jpg"):
             if f.stem not in queued:
