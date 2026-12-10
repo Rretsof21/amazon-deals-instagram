@@ -720,3 +720,14 @@ def test_how_to_shop_guide_renders():
     from dealbot.cli import GUIDE_CAPTION
     assert render_how_to_shop().size == (W, H)
     assert "#ad" in GUIDE_CAPTION and GUIDE_CAPTION.count("#") <= 5
+
+
+def test_threads_user_id_defaults_to_me(monkeypatch):
+    from types import SimpleNamespace
+    from dealbot import crosspost
+    monkeypatch.delenv("THREADS_USER_ID", raising=False)
+    monkeypatch.delenv("IG_ACCESS_TOKEN", raising=False)
+    monkeypatch.setenv("THREADS_ACCESS_TOKEN", "t")
+    cfg = SimpleNamespace(crosspost={"threads": True}, tracking_ids={})
+    (th,) = crosspost.from_env(cfg)
+    assert th.user_id == "me"

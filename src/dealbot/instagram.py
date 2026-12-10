@@ -146,7 +146,8 @@ def diagnose(ig_user_id: str, token: str, log=print) -> bool:
     ins = get(f"{ig_user_id.strip()}/insights", metric="reach", period="day")
     log("[ig] insights (weekly results): " + ("OK" if "error" not in ins else
         f"not available, add the instagram_manage_insights permission ({ins['error'].get('message', '')[:100]})"))
-    tu, tt = os.environ.get("THREADS_USER_ID", "").strip(), os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
+    tt = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
+    tu = os.environ.get("THREADS_USER_ID", "").strip() or ("me" if tt else "")  # the API accepts "me"
     if tu and tt:
         th = http.get(f"https://graph.threads.net/v1.0/{tu}", params={"fields": "username", "access_token": tt},
                       timeout=30).json()

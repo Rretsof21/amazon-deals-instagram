@@ -97,8 +97,8 @@ Run **Actions → Check setup** after each step to confirm.
    add `threads_basic` and `threads_content_publish`. Under **App roles → Roles** add your Threads
    account as a **Threads Tester**, then accept it in the Threads app (Settings → Account →
    Website permissions → Invites). In the Threads use case settings, generate a token for your
-   account (the User Token Generator), and add repository secrets `THREADS_ACCESS_TOKEN` (that token)
-   and `THREADS_USER_ID` (the user ID shown next to it). The weekly job refreshes it; its issue will
+   account (the User Token Generator), and add repository secret `THREADS_ACCESS_TOKEN` (that token).
+   `THREADS_USER_ID` is optional; without it the token's own account is used. The weekly job refreshes it; its issue will
    tell you if you ever need to paste a new one.
 3. **Tracking IDs per channel.** In Associates Central → Account settings → **Manage tracking IDs**,
    add e.g. `yourname-fb-20` and `yourname-th-20`. Put them under `tracking_ids` in `config.yml`.
