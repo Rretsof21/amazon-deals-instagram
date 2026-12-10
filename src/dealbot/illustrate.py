@@ -14,7 +14,7 @@ import re
 import requests
 
 MODEL = "@cf/black-forest-labs/flux-1-schnell"
-VISION_MODEL = "@cf/llava-hf/llava-1.5-7b-hf"
+VISION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"  # llava-1.5 was retired 2026-11-20
 RETRY_HINTS = ("", " Studio-style shot, the product fills most of the frame.",
                " Simple plain backdrop, the product alone in sharp focus.")
 SCENES = {
@@ -128,8 +128,12 @@ def ask_vision(img, question: str, session=None) -> str:
     small.thumbnail((384, 384))
     buf = io.BytesIO()
     small.save(buf, "JPEG", quality=85)
-    result = _run(session or requests.Session(), VISION_MODEL,
-                  {"image": list(buf.getvalue()), "max_tokens": 5, "prompt": question})
+    data_url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    result = _run(session or requests.Session(), VISION_MODEL, {
+        "max_tokens": 5,
+        "messages": [{"role": "user", "content": [
+            {"type": "text", "text": question},
+            {"type": "image_url", "image_url": {"url": data_url}}]}]})
     return str(result.get("description") or result.get("response") or "").strip()
 
 

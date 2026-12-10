@@ -25,4 +25,10 @@ for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 
     except Exception as exc:
         print(f"  illustration failed, text graphic used: {exc}")
         photo = None
+    if photo is not None:
+        try:
+            q = f"Is there a {illustrate.generic_subject(title)} clearly visible in this image? Answer only yes or no."
+            print("  product check answer:", illustrate.ask_vision(photo, q))
+        except Exception as exc:
+            print("  product check unavailable:", exc)
     print("  saved", design.save(deal, out, photo))

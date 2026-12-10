@@ -456,7 +456,7 @@ def test_cloudflare_request(monkeypatch):
     assert url.endswith("/accounts/acct/ai/run/@cf/black-forest-labs/flux-1-schnell")
     assert headers["Authorization"] == "Bearer tok" and body["steps"] == 6
     # product type known, so a vision check ran after the image
-    assert calls[1][0].endswith("/ai/run/@cf/llava-hf/llava-1.5-7b-hf") and "air fryer" in calls[1][2]["prompt"]
+    assert calls[1][0].endswith("/ai/run/@cf/meta/llama-4-scout-17b-16e-instruct") and "air fryer" in str(calls[1][2]["messages"])
 
 
 def test_product_type_from_titles():
@@ -484,7 +484,7 @@ def test_redraws_when_product_missing(monkeypatch):
 
     class S:
         def post(self, url, headers=None, json=None, timeout=None):
-            if "llava" in url:
+            if "scout" in url:
                 return Resp({"description": next(answers)})
             seeds.append(json["prompt"]); assert set(json) == {"prompt", "steps"}; return Resp({"image": base64.b64encode(buf.getvalue()).decode()})
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a"); monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "t")
