@@ -18,8 +18,10 @@ VISION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"  # llava-1.5 was retire
 RETRY_HINTS = ("", " Studio-style shot, the product fills most of the frame.",
                " Simple plain backdrop, the product alone in sharp focus.")
 SCENES = {
-    "home": "on a tidy, bright modern kitchen counter or living room shelf",
-    "electronics": "on a clean minimalist desk with soft daylight",
+    "home tech": "on a tidy pastel kitchen counter or shelf",
+    "gadgets": "on a clean pastel desk setup",
+    "home": "on a tidy pastel kitchen counter or shelf",
+    "electronics": "on a clean pastel desk setup",
 }
 
 
@@ -100,11 +102,13 @@ def generic_subject(title: str) -> str:
 
 def build_prompt(title: str, category: str) -> str:
     subject = generic_subject(title)
-    scene = SCENES.get(category.lower(), "in a bright, stylish home setting")
-    return (f"A {subject}. Close-up hero product photo: the {subject} is the main subject, large, "
-            f"sharp and centered in the upper half of the frame, {scene} as a softly blurred background. "
-            "Calm, uncluttered space below the product. Warm natural light, soft shadows, modern aesthetic, "
-            "Instagram advertising style, vibrant but natural colors. Generic unbranded design. "
+    scene = SCENES.get(category.lower(), "in a bright pastel setting")
+    # Stylized, clearly-illustrated look: Instagram limits reach of unlabeled photo-realistic AI.
+    return (f"A {subject}. Stylized 3D illustration, soft clay render, playful modern tech style: "
+            f"the {subject} is the main subject, large and centered in the upper half of the frame, "
+            f"{scene}, simple rounded shapes, soft studio lighting, gentle shadows, "
+            "vibrant pastel colors with a teal and coral accent, clean and uncluttered, not a photograph. "
+            "Calm empty space below the product. Generic unbranded design. "
             "Absolutely no text, letters, words, logos, labels or brand marks anywhere. No people.")
 
 

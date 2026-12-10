@@ -46,29 +46,54 @@ def _deal_line(deal: dict) -> str:
     return f"Link in bio, deal #{deal['deal_no']}" if deal.get("deal_no") else "Link in bio"
 
 
+def _engage(brand: dict | None) -> list[str]:
+    brand = brand or {}
+    out = []
+    if brand.get("caption_question"):
+        out.append(brand["caption_question"])
+    if brand.get("comment_keyword"):
+        out.append(f"Comment {brand['comment_keyword']} and I'll send you the link.")
+    return [" ".join(out)] if out else []
+
+
 def build_manual_caption(deal: dict, hashtags: list[str], now: datetime | None = None,
-                         tz: str = "America/Chicago") -> str:
+                         tz: str = "America/Chicago", brand: dict | None = None) -> str:
     """Short caption: keyword line, #ad + deal number, % with timestamp, disclosure, up to 5 tags.
     No dollar prices: Amazon only allows those when they come from its API."""
     pct = deal.get("percent_off")
-    head = f"#ad {pct}% off: {_keyword(deal)}" if pct else f"#ad Deal alert: {_keyword(deal)}"
+    head = f"#ad {pct}% off: {_keyword(deal)}" if pct else f"#ad Tech find: {_keyword(deal)}"
     lines = [head, _deal_line(deal)]
     if pct and now:
         lines.append(f"{pct}% off as of {price_timestamp(now, tz)}. Deals can end anytime.")
     else:
         lines.append("Check Amazon for today's price.")
-    lines += [DISCLOSURE, "", _tags(hashtags)]
+    lines += _engage(brand) + [DISCLOSURE, "", _tags(hashtags)]
     return "\n".join(lines).strip()[:2200]
 
 
-def build_caption(deal: dict, now: datetime, tz: str, hashtags: list[str]) -> str:
+def build_caption(deal: dict, now: datetime, tz: str, hashtags: list[str], brand: dict | None = None) -> str:
     was = f" (was {deal['was']})" if deal.get("was") else ""
     lines = [
         f"#ad {deal['percent_off']}% off: {_keyword(deal)}",
         _deal_line(deal),
         f"Now {deal['price']}{was}. Price as of {price_timestamp(now, tz)}, subject to change.",
+        *_engage(brand),
         DISCLOSURE,
         "",
         _tags(hashtags),
     ]
     return "\n".join(lines).strip()[:2200]  # Instagram caption limit
+
+
+def build_carousel_caption(title: str, deals: list[dict], hashtags: list[str], now: datetime,
+                           tz: str = "America/Chicago", brand: dict | None = None) -> str:
+    nums = ", ".join(f"#{d['deal_no']}" for d in deals if d.get("deal_no"))
+    lines = [f"#ad {title}: {len(deals)} finds", f"Links in bio, deals {nums}" if nums else "Links in bio", ""]
+    for i, d in enumerate(deals, 1):
+        pct = f" ({d['percent_off']}% off)" if d.get("percent_off") else ""
+        no = f"#{d['deal_no']} " if d.get("deal_no") else ""
+        lines.append(f"{i}. {no}{_keyword(d)}{pct}")
+    if any(d.get("percent_off") for d in deals):
+        lines.append(f"Discounts as of {price_timestamp(now, tz)}. Deals can end anytime.")
+    lines += [""] + _engage(brand) + [DISCLOSURE, "", _tags(hashtags)]
+    return "\n".join(lines).strip()[:2200]

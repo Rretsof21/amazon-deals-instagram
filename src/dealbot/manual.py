@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import time
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -39,21 +40,23 @@ def render_manual_issue(max_deals: int, categories: list[str], *, owner: str = "
         "## Today's steps",
         "",
         f"1. **Find up to {max_deals} deals** on [Amazon Today's Deals](https://www.amazon.com/deals) "
-        "(or the **Deals** tab in the Amazon app). Electronics and Home do best.",
+        "(or the **Deals** tab in the Amazon app). Theme: **unique tech finds**, gadgets people haven't seen "
+        "and would send to a friend. 30%+ off, 4+ stars.",
         "2. **Copy each link**: in the app tap **Share → Copy**; on a computer use the **SiteStripe** bar "
         "(Get Link → Text). Your tracking tag is included automatically.",
-        "3. **Paste them as a comment below**, one per line, filling in the description and % off:",
+        "3. **Paste them as a comment below**, one per line, with a **short name** (required) and the % off:",
         "",
         "```",
-        *[f"LINK | product description | 30% | {categories[k % len(categories)]}" for k in range(max_deals)],
+        *[f"LINK | short product name | 30% | {categories[k % len(categories)]}" for k in range(max_deals)],
         "```",
-        f"   Everything after the link is optional and in any order. Category: {cats}. "
+        f"   The name is needed for the graphic and caption (from the app's share text it's picked up "
+        f"automatically). Category: {cats} (default {categories[0] if categories else 'none'}). "
         "No dollar prices (Amazon only allows prices from its API).",
         "4. **Close this issue** (Close as completed). A bot comment confirms what was queued, "
         "and the graphics appear in the "
         + (f"[cards folder](https://github.com/{repo}/tree/main/docs/cards)." if repo else "cards folder."),
         "",
-        f"Example: `{EXAMPLE_LINK} | Ninja 4-Quart Air Fryer, crisps with little oil | 35% | Home`",
+        f"Example: `{EXAMPLE_LINK} | Mini projector that fits in your pocket | 35% | {categories[0] if categories else 'Gadgets'}`",
         "",
         "## Status",
         "",
@@ -183,6 +186,9 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
             if not name:
                 name = name_from_url(url)
             seen.add(url)
+            if not name:
+                problems.append(f"No product name for {url}, so it was skipped. Add one: `{url} | short name | 35%`")
+                continue
             if not _is_amazon(url):
                 problems.append(f"Not an Amazon link: {url}")
                 continue
@@ -190,7 +196,7 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
             if not tagged:
                 problems.append(f"No affiliate tag in {url}. Use the SiteStripe or app share link instead.")
                 continue
-            category = canon.get(cat.strip().lower(), cat.strip().title() or "Deal")
+            category = canon.get(cat.strip().lower(), cat.strip().title() or (categories[0] if categories else "Deal"))
             deal_id = "m" + hashlib.sha1(tagged.encode()).hexdigest()[:10]
             if pct is not None and not 1 <= pct <= 95:
                 problems.append(f"Ignored discount {pct}% for {url}: use a number from 1 to 95.")
@@ -232,6 +238,9 @@ def card_url(repo: str, deal_id: str, branch: str = "main") -> str:
 
 def cleanup_cards(state: dict, out_dir: Path = CARDS_DIR) -> None:
     keep = {d["asin"] for d in state.get("queue", []) + state.get("posted", [])}
+    if out_dir.exists():  # carousel covers are kept for 3 days
+        cutoff = time.time() - 3 * 86400
+        keep |= {f.stem for f in out_dir.glob("cover-*.jpg") if f.stat().st_mtime > cutoff}
     queued = {d["asin"] for d in state.get("queue", [])}
     if PHOTOS_DIR.exists():
         for f in PHOTOS_DIR.glob("*.jpg"):
@@ -255,3 +264,13 @@ def load_photo(deal: dict, out_dir: Path | None = None):
     from PIL import Image
     path = (out_dir or PHOTOS_DIR) / f"{deal['asin']}.jpg"
     return Image.open(path).convert("RGB") if path.exists() else None
+
+
+def make_cover(title: str, cover_id: str, out_dir: Path | None = None) -> Path:
+    """Carousel cover slide, saved next to the deal cards so it has a public URL."""
+    from . import design
+    out_dir = out_dir or CARDS_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{cover_id}.jpg"
+    design.render_cover(title).save(path, "JPEG", quality=92, optimize=True)
+    return path

@@ -1,6 +1,7 @@
 """Publishes image posts and Reels through the Instagram Graph API (Facebook Login)."""
 from __future__ import annotations
 
+import os
 import time
 
 import requests
@@ -56,15 +57,36 @@ class Instagram:
 
     def publish_reel(self, video_path, caption: str) -> str:
         """Uploads the MP4 directly (resumable upload), so no public video URL is needed."""
+        container = self._upload_video(video_path, media_type="REELS", caption=caption, share_to_feed="true")
+        self._wait(container, tries=60, label="Reel")  # video processing can take a few minutes
+        return self._call("POST", f"{self.ig_user_id}/media_publish", creation_id=container)["id"]
+
+    def publish_carousel(self, image_urls: list[str], caption: str) -> str:
+        children = []
+        for url in image_urls[:10]:
+            child = self._call("POST", f"{self.ig_user_id}/media", image_url=url, is_carousel_item="true")["id"]
+            self._wait(child, tries=20, label="Carousel slide")
+            children.append(child)
+        parent = self._call("POST", f"{self.ig_user_id}/media", media_type="CAROUSEL",
+                            children=",".join(children), caption=caption)["id"]
+        self._wait(parent, tries=20, label="Carousel")
+        return self._call("POST", f"{self.ig_user_id}/media_publish", creation_id=parent)["id"]
+
+    def _upload_video(self, video_path, **params) -> str:
         data = open(video_path, "rb").read()
-        made = self._call("POST", f"{self.ig_user_id}/media", media_type="REELS", upload_type="resumable",
-                          caption=caption, share_to_feed="true")
-        container, upload_uri = made["id"], made.get("uri") or f"https://rupload.facebook.com/ig-api-upload/v26.0/{made['id']}"
+        made = self._call("POST", f"{self.ig_user_id}/media", upload_type="resumable", **params)
+        container = made["id"]
+        upload_uri = made.get("uri") or f"https://rupload.facebook.com/ig-api-upload/v26.0/{container}"
         resp = self.http.post(upload_uri, data=data, timeout=300, headers={
             "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(len(data))})
         if resp.status_code >= 400:
-            raise InstagramError(f"Reel upload failed ({resp.status_code}): {resp.text[:300]}")
-        self._wait(container, tries=60, label="Reel")  # video processing can take a few minutes
+            raise InstagramError(f"Video upload failed ({resp.status_code}): {resp.text[:300]}")
+        return container
+
+    def publish_story_video(self, video_path) -> str:
+        """Stories can't carry captions or (through the API) link stickers."""
+        container = self._upload_video(video_path, media_type="STORIES")
+        self._wait(container, tries=60, label="Story")
         return self._call("POST", f"{self.ig_user_id}/media_publish", creation_id=container)["id"]
 
     def permalink(self, media_id: str) -> str | None:
@@ -121,5 +143,16 @@ def diagnose(ig_user_id: str, token: str, log=print) -> bool:
         ok = False
     else:
         log(f"[ig] publishing allowed; posts used in last 24h: {(limit.get('data') or [{}])[0].get('quota_usage')}")
+    ins = get(f"{ig_user_id.strip()}/insights", metric="reach", period="day")
+    log("[ig] insights (weekly results): " + ("OK" if "error" not in ins else
+        f"not available, add the instagram_manage_insights permission ({ins['error'].get('message', '')[:100]})"))
+    tu, tt = os.environ.get("THREADS_USER_ID", "").strip(), os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
+    if tu and tt:
+        th = http.get(f"https://graph.threads.net/v1.0/{tu}", params={"fields": "username", "access_token": tt},
+                      timeout=30).json()
+        log("[threads] " + (f"OK, posting as @{th.get('username')}" if "error" not in th
+                            else f"FAILED: {th['error'].get('message', '')[:120]}"))
+    else:
+        log("[threads] not set up (optional): add secrets THREADS_USER_ID and THREADS_ACCESS_TOKEN")
     log("RESULT: " + ("all checks passed" if ok else "something is wrong, see above"))
     return ok

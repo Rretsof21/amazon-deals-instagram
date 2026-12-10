@@ -38,6 +38,20 @@ class Config:
     instagram_handle: str = ""
     morning_hour: int = 7
     reel_slot: str = ""
+    brand: dict = field(default_factory=dict)
+    carousel_slot: str = ""
+    deals_per_day: int = 3
+    stories: bool = False
+    carousel_titles: dict = field(default_factory=dict)
+    crosspost: dict = field(default_factory=dict)
+    tracking_ids: dict = field(default_factory=dict)
+
+    def carousel_title(self, day) -> str:
+        md = day.strftime("%m-%d")
+        for s in self.carousel_titles.get("seasonal", []) or []:
+            if str(s["from"]) <= md <= str(s["to"]):
+                return s["title"]
+        return self.carousel_titles.get("default") or "Today's finds"
 
 
 def _env_bool(name: str) -> bool | None:
@@ -74,6 +88,13 @@ def load_config(path: Path | None = None) -> Config:
         instagram_handle=str(raw.get("instagram_handle", "") or "").lstrip("@"),
         morning_hour=int(raw.get("morning_hour", 7)),
         reel_slot=str(raw.get("reel_slot", "") or ""),
+        brand=dict(raw.get("brand") or {}),
+        carousel_slot=str(raw.get("carousel_slot", "") or ""),
+        deals_per_day=int(raw.get("deals_per_day", len(raw["post_slots"]))),
+        stories=bool(raw.get("stories", False)),
+        carousel_titles=dict(raw.get("carousel_titles") or {}),
+        crosspost=dict(raw.get("crosspost") or {}),
+        tracking_ids=dict(raw.get("tracking_ids") or {}),
     )
 
 

@@ -1,3 +1,4 @@
 # Edit and push to re-render previews (title | NN% | category). The first line also gets a Reel preview.
-JBL Tune 730BT Wireless Over-Ear Headphones | 40% | Electronics
-Amazon Echo Spot Smart Alarm Clock | 35% | Electronics
+Mini pocket projector | 35% | Gadgets
+Smart bird feeder with camera | 40% | Home tech
+Magnetic levitating desk lamp | 30% | Home tech

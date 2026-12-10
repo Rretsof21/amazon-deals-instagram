@@ -17,15 +17,22 @@ Everything runs on free GitHub Actions. No server, no database.
 **Switching to the API later:** Settings → Secrets and variables → Actions → **Variables** → New variable,
 name `DEAL_SOURCE`, value `api`. Nothing else changes. (Or edit `deal_source` in `config.yml`.)
 
-### Posts, Reels and captions
+### Niche, daily mix and channels
 
-- Every deal gets a permanent **deal number**. It's on the graphic ("DEAL #12"), in the caption
-  ("Link in bio, deal #12") and on the link-in-bio page, so people can find the right product.
-- Captions are short and automatic: `#ad`, % off and what the item is, the deal number, the
-  Associates disclosure and up to 5 hashtags (Instagram's limit).
-- One post a day (the `reel_slot` in `config.yml`, 1 PM by default) goes out as a 7-second **Reel**:
-  the illustration slowly zooms in and the % badge pops in. Silent, made free with ffmpeg on GitHub.
-  If a Reel fails, the image is posted instead. To try one now: Publish → Run workflow → force + reel.
+- **Niche: unique tech finds.** Categories Gadgets and Home tech, stylized (not photo-realistic)
+  AI illustrations, hashtags and captions to match. All of it lives in `config.yml`.
+- **Daily mix:** 3 deals a day. At 1 PM the first goes out as a 7-second **Reel** (zooming illustration,
+  popping % badge). At 6 PM the rest go out as one **carousel** with a cover slide, plus the Reel's deal
+  as a slide. In gift seasons the cover becomes a gift guide ("Unique tech gift ideas" until Dec 24,
+  Valentine's, Mother's/Father's Day, back to school). Every deal is also posted as a **Story**.
+- Every deal gets a permanent **deal number**: on the graphic, in the caption ("Link in bio, deal #12")
+  and on the link page.
+- **Captions:** `#ad`, % off and what the item is, deal number, a question to invite comments,
+  the Associates disclosure and up to 5 hashtags.
+- **Cross-posts** to your Facebook Page and Threads, where links are clickable (see SETUP.md).
+- **Link page:** brand header, "jump to deal #", category chips, big images and buttons, 14-day archive.
+- **Weekly results** issue every Monday: reach, saves and shares per post and per format.
+- Manual runs: Publish → Run workflow → force, plus **reel** or **carousel**.
 
 ### Manual mode routine
 

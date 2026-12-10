@@ -172,3 +172,24 @@ def save(deal: dict, out_dir: Path, photo=None) -> Path:
     path = out_dir / f"{deal['asin']}.jpg"
     render(deal, photo).save(path, "JPEG", quality=92, optimize=True)
     return path
+
+
+def render_cover(title: str, subtitle: str = "Swipe for today's finds  »", footer: str = "#ad  ·  Links in bio"):
+    """Carousel cover slide: brand gradient, big title, swipe hint."""
+    from PIL import ImageDraw
+    img = _gradient((17, 153, 142), (56, 239, 125))
+    _overlay(img, lambda o: (o.ellipse([W - 520, -200, W + 200, 520], fill=(255, 255, 255, 45)),
+                             o.ellipse([-260, 760, 380, 1400], fill=(255, 255, 255, 30))))
+    d = ImageDraw.Draw(img)
+    fnt, lines, size = _fit_title(d, title, W - 2 * MARGIN, max_lines=4)
+    big = font("ExtraBold", min(112, size + 36))
+    lines = _wrap(d, title, big, W - 2 * MARGIN)[:4]
+    line_h = int(big.size * 1.12)
+    y = (H - line_h * len(lines)) // 2 - 60
+    _spaced(d, (MARGIN, y - 70), "CLICKSNAGSAVE PICKS", font("SemiBold", 32), WHITE)
+    for line in lines:
+        d.text((MARGIN, y), line, font=big, fill=WHITE)
+        y += line_h
+    _pill(d, (MARGIN, y + 40), subtitle, font("Bold", 40), WHITE, INK, pad_x=40, pad_y=20)
+    d.text((MARGIN, H - MARGIN - 28), footer, font=font("Medium", 26), fill=WHITE)
+    return img.convert("RGB")

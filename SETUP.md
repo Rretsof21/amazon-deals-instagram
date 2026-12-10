@@ -34,7 +34,8 @@ You need a Facebook Page access token that never expires, made from your own acc
 3. Open **Tools → Graph API Explorer**. In the **Meta App** dropdown pick your app, set **User or Page** to
    **Get User Access Token**, and add these permissions:
    `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`,
-   `business_management`. Click **Generate Access Token** and approve for your Page and Instagram account.
+   `business_management`, `pages_manage_posts` (Facebook cross-posts) and
+   `instagram_manage_insights` (weekly results). Click **Generate Access Token** and approve for your Page and Instagram account.
 4. Open **Tools → Access Token Debugger**, paste that token, and click **Extend Access Token**.
    Copy the long-lived token.
 5. Back in Graph API Explorer, paste the long-lived token and run `GET me/accounts`.
@@ -82,3 +83,32 @@ daily allowance (10,000 Neurons/day; each image is about 60).
 
 If the secrets are missing or Cloudflare fails, posts fall back to the text graphic and the
 issue comment says so.
+
+## Growth features: one-time steps
+
+Everything below is optional; the pipeline works without it and switches each part on when it's ready.
+Run **Actions → Check setup** after each step to confirm.
+
+1. **Facebook cross-posts and weekly results.** Redo section 3, steps 3 to 8, adding the two extra
+   permissions `pages_manage_posts` and `instagram_manage_insights`, and replace the `IG_ACCESS_TOKEN`
+   secret. Check setup should then say "insights (weekly results): OK". To turn Facebook posts off,
+   add repository variable `FACEBOOK_CROSSPOST` = `false`.
+2. **Threads cross-posts.** In your Meta app: **Use cases → Add use case → Access the Threads API**,
+   add `threads_basic` and `threads_content_publish`. Under **App roles → Roles** add your Threads
+   account as a **Threads Tester**, then accept it in the Threads app (Settings → Account →
+   Website permissions → Invites). In the Threads use case settings, generate a token for your
+   account (the User Token Generator), and add repository secrets `THREADS_ACCESS_TOKEN` (that token)
+   and `THREADS_USER_ID` (the user ID shown next to it). The weekly job refreshes it; its issue will
+   tell you if you ever need to paste a new one.
+3. **Tracking IDs per channel.** In Associates Central → Account settings → **Manage tracking IDs**,
+   add e.g. `yourname-fb-20` and `yourname-th-20`. Put them under `tracking_ids` in `config.yml`.
+   Reports → Tracking ID summary then shows which channel earned each click.
+4. **Comment to Message.** On a computer, Meta Business Suite → Inbox → Automations →
+   **Comment to Message**: keyword `LINK`, reply with your link page URL. Then set
+   `brand.comment_keyword: LINK` in `config.yml` so captions say "Comment LINK and I'll send you the link".
+5. **Profile.** Name field: `Clicksnagsave | Unique Tech Finds`. Bio: "Unique tech finds on Amazon,
+   30%+ off. New picks daily." plus the link page URL. Pin a "How to shop our deals" post.
+6. **Story link stickers (optional, 1 minute).** Stories are posted automatically, but the API can't add
+   link stickers. To add one, repost the day's Story from the Instagram app with a Link sticker
+   pointing at the link page, and save it to a "Deals" Highlight.
+7. **Influencer Program.** Reapply in 30 to 60 days, once the weekly results show steady engagement.

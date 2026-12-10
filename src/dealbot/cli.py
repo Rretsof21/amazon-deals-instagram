@@ -18,7 +18,7 @@ import requests
 from . import deals as deals_mod
 from . import illustrate, manual
 from .amazon import CreatorsApi
-from .captions import build_caption, build_manual_caption
+from .captions import build_caption, build_carousel_caption, build_manual_caption
 from .config import Config, load_config, require_env
 from .github_issues import LABEL, GitHub, parse_checked, render_issue_body
 from .instagram import Instagram
@@ -119,7 +119,7 @@ def cmd_find_manual(cfg: Config, state: dict, gh, now: datetime, log=print) -> N
              and now - timedelta(days=7) <= datetime.fromisoformat(p["posted_at"]) < now - timedelta(days=2)]
     owner = gh.repo.split("/")[0]
     body = manual.render_manual_issue(
-        len(cfg.post_slots), [c.name for c in cfg.categories], owner=owner, repo=gh.repo,
+        cfg.deals_per_day, [c.name for c in cfg.categories], owner=owner, repo=gh.repo,
         instagram=cfg.instagram_handle, queue=state["queue"], recent_posts=recent,
         stale_discount_posts=stale, slots=cfg.post_slots, tz_label=local.strftime("%Z"))
     number = gh.create_issue(title, body)
@@ -147,8 +147,8 @@ def cmd_find(cfg: Config, state: dict, api, gh, now: datetime, log=print) -> Non
 
     if cfg.auto_publish:
         queued_asins = {d["asin"] for d in state["queue"]}
-        picks = [d for d in deals_mod.pick_balanced(found, len(cfg.post_slots) * 2)
-                 if d["asin"] not in queued_asins][: len(cfg.post_slots)]
+        picks = [d for d in deals_mod.pick_balanced(found, cfg.deals_per_day * 2)
+                 if d["asin"] not in queued_asins][: cfg.deals_per_day]
         number_deals(state, picks)
         state["queue"].extend(picks)
         log(f"Auto-publish on: queued {len(picks)} deals")
@@ -203,7 +203,7 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
                                        if c.get("author_association") in manual.TRUSTED]
     partner = os.environ.get("AMAZON_PARTNER_TAG", "").strip() or None
     picks, problems = manual.parse_manual_lines(
-        texts, [c.name for c in cfg.categories], partner, limit=len(cfg.post_slots) * 3)
+        texts, [c.name for c in cfg.categories], partner, limit=cfg.deals_per_day * 3)
     queued = {d["asin"] for d in state["queue"]}
     picks = [d for d in picks if d["asin"] not in queued]
     use_ai = illustrate.configured()
@@ -223,11 +223,17 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
         d["image_url"] = manual.card_url(gh.repo, d["asin"])
         d["found_at"] = now.isoformat()
     state["queue"].extend(picks)
+    if picks and cfg.carousel_slot:
+        manual.make_cover(cfg.carousel_title(now.astimezone(ZoneInfo(cfg.timezone)).date()), _cover_id(cfg, now))
     notes = "".join(f"\n- {p}" for p in problems)
     if picks:
-        slots = ", ".join(cfg.post_slots)
-        gh.comment(issue_number, f"Queued {len(picks)} deal(s). One posts at each slot ({slots}, "
-                                 f"{cfg.timezone}) until the queue is empty.{notes}")
+        plan = []
+        if cfg.reel_slot:
+            plan.append(f"first deal as a Reel at {cfg.reel_slot}")
+        if cfg.carousel_slot:
+            plan.append(f"the rest as a carousel at {cfg.carousel_slot}")
+        plan = "; ".join(plan) or "one per slot (" + ", ".join(cfg.post_slots) + ")"
+        gh.comment(issue_number, f"Queued {len(picks)} deal(s): {plan} ({cfg.timezone}).{notes}")
     else:
         gh.comment(issue_number, "No links found, so nothing was queued. Use one line per deal: "
                                  f"`link | product name | category`.{notes}")
@@ -236,13 +242,27 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
 
 
 # ---------------------------------------------------------------- publish
+def _cover_id(cfg: Config, now: datetime) -> str:
+    return f"cover-{now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()}"
+
+
+def _hashtags(cfg: Config, category: str | None) -> list[str]:
+    cat = next((c for c in cfg.categories if c.name == category), None)
+    return (cat.hashtags if cat else []) + cfg.hashtags
+
+
 def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, force: bool = False,
-                reel: bool | None = None) -> dict | None:
+                reel: bool | None = None, carousel: bool | None = None, extras=None) -> dict | None:
     slot = due_slot(cfg, state, now)
     as_reel = reel if reel is not None else bool(slot and slot == cfg.reel_slot)
+    as_carousel = carousel if carousel is not None else bool(slot and slot == cfg.carousel_slot)
     if not slot and not force:
         log("No posting slot due right now.")
         return None
+    if as_carousel and not as_reel:
+        rec = _publish_carousel(cfg, state, ig, slot, now, log, extras)
+        if rec:
+            return rec
     # Drop API deals with price data older than 24 hours; manual deals last longer.
     def fresh_enough(d: dict) -> bool:
         limit = timedelta(hours=cfg.manual_max_age_hours) if d.get("source") == "manual" else QUEUE_MAX_AGE
@@ -262,18 +282,20 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
                 state["queue"].insert(0, deal)
                 log(f"Graphic not reachable yet ({deal['image_url']}); will retry next hour.")
                 return None
-            cat = next((c for c in cfg.categories if c.name == deal["category"]), None)
-            caption = build_manual_caption(deal, (cat.hashtags if cat else []) + cfg.hashtags, now, cfg.timezone)
+            caption = build_manual_caption(deal, _hashtags(cfg, deal["category"]), now, cfg.timezone, cfg.brand)
             try:
+                rec = None
                 if as_reel:
                     try:
-                        return _record_reel(cfg, state, ig, deal, caption, slot, now, log)
+                        rec = _record_reel(cfg, state, ig, deal, caption, slot, now, log)
                     except Exception as exc:
                         log(f"Reel failed ({exc}); posting the image instead.")
-                return _record_post(cfg, state, ig, deal, caption, slot, now, log)
+                rec = rec or _record_post(cfg, state, ig, deal, caption, slot, now, log)
             except Exception:
                 state["queue"].insert(0, deal)  # keep it for the next try
                 raise
+            _after_post(cfg, ig, [rec], log, extras)
+            return rec
         if api is None:
             log(f"Skipping {deal['asin']}: API deal but the Amazon API is not configured")
             continue
@@ -293,13 +315,14 @@ def cmd_publish(cfg: Config, state: dict, api, ig, now: datetime, log=print, for
             log(f"Skipping {deal['asin']}: {why}")
             continue
         refreshed["found_at"] = deal["found_at"]
-        cat = next((c for c in cfg.categories if c.name == refreshed["category"]), None)
-        caption = build_caption(refreshed, now, cfg.timezone, (cat.hashtags if cat else []) + cfg.hashtags)
+        caption = build_caption(refreshed, now, cfg.timezone, _hashtags(cfg, refreshed["category"]), cfg.brand)
         try:
-            return _record_post(cfg, state, ig, refreshed, caption, slot, now, log)
+            rec = _record_post(cfg, state, ig, refreshed, caption, slot, now, log)
         except Exception:
             state["queue"].insert(0, deal)
             raise
+        _after_post(cfg, None, [rec], log, extras)  # no Stories from Amazon images
+        return rec
     log("Queue is empty; nothing to post.")
     return None
 
@@ -310,6 +333,67 @@ def image_ready(url: str) -> bool:
         return resp.status_code == 200 and resp.headers.get("content-type", "").startswith("image/")
     except requests.RequestException:
         return False
+
+
+def _publish_carousel(cfg: Config, state: dict, ig, slot: str | None, now: datetime, log, extras) -> dict | None:
+    """Today's Reel deal(s) plus queued manual deals as one carousel with a cover slide.
+    Returns None (so a single post is made instead) when there are fewer than 2 deals."""
+    tz = ZoneInfo(cfg.timezone)
+    today = now.astimezone(tz).date()
+    posted_ids = {p["asin"] for p in state["posted"]}
+    queued = [d for d in state["queue"] if d.get("source") == "manual" and d["asin"] not in posted_ids
+              and now - datetime.fromisoformat(d["found_at"]) < timedelta(hours=cfg.manual_max_age_hours)][:4]
+    earlier = [p for p in state["posted"] if p.get("media_type") == "REELS" and p.get("image_url")
+               and datetime.fromisoformat(p["posted_at"]).astimezone(tz).date() == today][:2]
+    deals = (earlier + queued)[:5]
+    if len(deals) < 2 or not queued:
+        return None
+    if not all(image_ready(d["image_url"]) for d in deals):
+        log("A carousel graphic isn't reachable yet; posting a single deal instead.")
+        return None
+    cover = manual.card_url(state.get("repo") or os.environ.get("GITHUB_REPOSITORY", ""), _cover_id(cfg, now))
+    slides = ([cover] if image_ready(cover) else []) + [d["image_url"] for d in deals]
+    title = cfg.carousel_title(today)
+    tags = _hashtags(cfg, queued[0]["category"])
+    caption = build_carousel_caption(title, deals, tags, now, cfg.timezone, cfg.brand)
+    media_id = ig.publish_carousel(slides, caption)
+    link = ig.permalink(media_id)
+    records = []
+    for d in queued:
+        state["queue"] = [q for q in state["queue"] if q["asin"] != d["asin"]]
+        rec = {**d, "posted_at": now.isoformat(), "media_id": media_id, "media_type": "CAROUSEL",
+               "permalink": link, "caption": caption}
+        state["posted"].append(rec)
+        state["history"][d["asin"]] = now.isoformat()
+        records.append(rec)
+    if slot:
+        state["slots_done"].setdefault(today.isoformat(), []).append(slot)
+    log(f"Posted carousel '{title}' with {len(deals)} deals as media {media_id}")
+    _after_post(cfg, ig, records, log, extras)
+    return records[0]
+
+
+def _after_post(cfg: Config, ig, records: list[dict], log, extras=None) -> None:
+    """Stories and cross-posts. Never fails the main post."""
+    import tempfile
+    from . import reel as reel_mod
+    if ig is not None and cfg.stories:
+        for rec in records:
+            if rec.get("source") != "manual":
+                continue
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = reel_mod.make_reel(rec, Path(tmp) / "story.mp4", manual.load_photo(rec))
+                    ig.publish_story_video(path)
+                log(f"Story posted for deal #{rec.get('deal_no')}")
+            except Exception as exc:
+                log(f"Story failed for deal #{rec.get('deal_no')}: {exc}")
+    title = cfg.carousel_title(datetime.now().date()) if len(records) > 1 else ""
+    for poster in (extras or []):
+        try:
+            poster.post(records, log, title)
+        except Exception as exc:
+            log(f"{poster.name} cross-post failed: {exc}")
 
 
 def _record_reel(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: str | None,
@@ -351,7 +435,9 @@ def main(argv: list[str] | None = None) -> None:
     pp.add_argument("--force", action="store_true", help="post now even if no slot is due")
     pp.add_argument("--count", type=int, default=1, help="with --force: post this many queued deals")
     pp.add_argument("--reel", action="store_true", help="with --force: post the first deal as a Reel")
+    pp.add_argument("--carousel", action="store_true", help="with --force: post queued deals as a carousel")
     sub.add_parser("site")
+    sub.add_parser("weekly")
     sub.add_parser("check-instagram")
     sub.add_parser("check-illustration")
     args = parser.parse_args(argv)
@@ -392,17 +478,35 @@ def main(argv: list[str] | None = None) -> None:
                 cmd_find(cfg, state, amazon_from_env(cfg), GitHub(), now)
         elif args.cmd == "approve":
             cmd_approve(cfg, state, GitHub(), args.issue, now)
+        elif args.cmd == "weekly":
+            from . import weekly
+            ig = instagram_from_env() if os.environ.get("IG_ACCESS_TOKEN") else None
+            title, body = weekly.build_report(state, ig, now, cfg.timezone)
+            tt = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
+            if tt:  # Threads long-lived tokens last 60 days; refreshing weekly keeps them alive
+                r = requests.get("https://graph.threads.net/refresh_access_token",
+                                 params={"grant_type": "th_refresh_token", "access_token": tt}, timeout=30).json()
+                if "error" in r:
+                    body += f"\n\n⚠️ Threads token refresh failed: {r['error'].get('message', '')[:150]}"
+                elif r.get("access_token") and r["access_token"] != tt:
+                    body += ("\n\n⚠️ Threads issued a new token. Replace the THREADS_ACCESS_TOKEN secret "
+                             "(Meta app → Threads use case → token generator) to keep cross-posting.")
+            print(f"Opened issue #{GitHub().open_issue(title, body)}: {title}")
         elif args.cmd == "publish":
             needs_api = any(d.get("source", "api") == "api" for d in state["queue"])
             api = amazon_from_env(cfg) if needs_api else None
             ig = instagram_from_env()
+            from . import crosspost
+            extras = crosspost.from_env(cfg)
             for n in range(max(1, args.count) if args.force else 1):
                 reel = True if (args.force and args.reel and n == 0) else None
-                if not cmd_publish(cfg, state, api, ig, now, force=args.force, reel=reel):
+                carousel = True if (args.force and args.carousel and n == 0) else None
+                if not cmd_publish(cfg, state, api, ig, now, force=args.force, reel=reel,
+                                   carousel=carousel, extras=extras):
                     break
     finally:
         manual.cleanup_cards(state)
-        build_site(state, now, cfg.timezone)
+        build_site(state, now, cfg.timezone, brand=cfg.brand, handle=cfg.instagram_handle)
         save_state(state)
 
 

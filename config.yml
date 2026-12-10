@@ -34,41 +34,76 @@ repeat_cooldown_days: 14
 # How many candidate deals go into each morning's approval issue.
 candidates_per_day: 9
 
-# Local times (in `timezone`) when queued posts go out. One post per slot.
-post_slots: ["09:00", "13:00", "18:00"]
-# Which slot posts a Reel (animated version of the card) instead of an image. "" = no Reels.
+# Daily mix: 1 Reel + 1 carousel, with a Story for every deal. Times are local (`timezone`).
+post_slots: ["13:00", "18:00"]
+# This slot posts the first queued deal as a Reel (animated card). "" = no Reels.
 reel_slot: "13:00"
+# This slot posts the rest of the day's deals as one carousel (with a cover slide),
+# plus today's Reel deal again as a slide. "" = one deal per slot instead.
+carousel_slot: "18:00"
+# How many deals the morning checklist asks for.
+deals_per_day: 3
+# Post each deal as a Story too (a 7-second video; the API can't add link stickers).
+stories: true
+# Cross-post every Instagram post to these, where links are clickable.
+# Facebook uses your Page token; Threads needs secrets THREADS_USER_ID and THREADS_ACCESS_TOKEN.
+crosspost:
+  facebook: true
+  threads: true
+# Optional separate Amazon tracking IDs per channel (create them in Associates Central),
+# so reports show which channel earned each click. Empty = your main tag.
+tracking_ids:
+  facebook: ""
+  threads: ""
+# Carousel cover titles. In these date ranges (MM-DD) the carousel becomes a gift guide.
+carousel_titles:
+  default: "Today's unique tech finds"
+  seasonal:
+    - {from: "11-15", to: "12-24", title: "Unique tech gift ideas"}
+    - {from: "02-01", to: "02-14", title: "Valentine's tech gifts"}
+    - {from: "04-25", to: "05-11", title: "Mother's Day tech gifts"}
+    - {from: "06-01", to: "06-21", title: "Father's Day tech gifts"}
+    - {from: "07-15", to: "08-31", title: "Back-to-school tech finds"}
 
 # false = every post waits for your approval in a GitHub issue.
 # true  = the top deals are queued and posted automatically.
 # The repo variable AUTO_PUBLISH, if set, overrides this.
 auto_publish: false
 
+# Niche: unique tech finds. The first category is the default when a pasted link has none.
 categories:
-  - name: Electronics
+  - name: Gadgets
     search_index: Electronics
-    hashtags: ["#techdeals", "#electronics", "#gadgets"]
+    hashtags: ["#gadgets", "#coolgadgets"]
     keywords:
-      - headphones
-      - bluetooth speaker
-      - phone charger
-      - smart home
-      - laptop accessories
-      - tablet
-      - security camera
-      - smartwatch
-  - name: Home
+      - unique gadgets
+      - desk gadgets
+      - mini projector
+      - smart ring
+      - portable monitor
+      - magsafe accessories
+      - mechanical keyboard
+      - bluetooth tracker
+  - name: Home tech
     search_index: HomeAndKitchen
-    hashtags: ["#homedeals", "#kitchen", "#homegoods"]
+    hashtags: ["#smarthome", "#hometech"]
     keywords:
-      - kitchen gadgets
-      - cookware
-      - vacuum
-      - bedding
-      - storage organizer
-      - coffee maker
-      - air fryer
-      - home decor
+      - smart home gadgets
+      - smart kitchen gadgets
+      - robot vacuum
+      - smart lamp
+      - digital picture frame
+      - smart plug
+      - smart bird feeder
+      - led strip lights
 
-# Hashtags added to every post.
-hashtags: ["#amazondeals", "#deals", "#sale", "#amazonfinds"]
+# Hashtags added to every post (Instagram allows 5 in total; extras are dropped).
+hashtags: ["#techfinds", "#uniquegadgets", "#amazonfinds"]
+
+# Brand and voice, used in captions, the link page and carousel covers.
+brand:
+  name: Clicksnagsave
+  tagline: "Unique tech finds on Amazon, 30%+ off. New picks every day."
+  caption_question: "Would you use this?"
+  # Set this after turning on Meta's Comment to Message (e.g. LINK). Adds "Comment LINK for the link".
+  comment_keyword: ""

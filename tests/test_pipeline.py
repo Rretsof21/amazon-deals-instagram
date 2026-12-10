@@ -95,7 +95,10 @@ class FakeInstagram:
 def cfg(monkeypatch):
     monkeypatch.delenv("AUTO_PUBLISH", raising=False)
     monkeypatch.delenv("DEAL_SOURCE", raising=False)
-    return load_config()
+    c = load_config()
+    # Most tests use the simple one-deal-per-slot schedule; the daily mix has its own tests.
+    c.post_slots, c.carousel_slot, c.stories = ["09:00", "13:00", "18:00"], "", False
+    return c
 
 
 @pytest.fixture
@@ -107,7 +110,12 @@ def test_config_matches_user_choices(cfg):
     assert cfg.min_saving_percent == 30
     assert cfg.min_stars == 4
     assert [c.search_index for c in cfg.categories] == ["Electronics", "HomeAndKitchen"]
-    assert cfg.post_slots == ["09:00", "13:00", "18:00"]
+    real = load_config()
+    assert real.post_slots == ["13:00", "18:00"] and real.reel_slot == "13:00" and real.carousel_slot == "18:00"
+    assert real.stories and real.deals_per_day == 3 and [c.name for c in real.categories] == ["Gadgets", "Home tech"]
+    from datetime import date
+    assert real.carousel_title(date(2026, 12, 10)) == "Unique tech gift ideas"
+    assert real.carousel_title(date(2026, 3, 10)) == "Today's unique tech finds"
     assert cfg.timezone == "America/Chicago"
     assert cfg.auto_publish is False
 
@@ -187,8 +195,11 @@ def test_full_flow_with_approval(cfg, state, tmp_path):
     assert build_site(state, NOW, cfg.timezone, page) == 1
     html = page.read_text()
     assert "tag=mytag-20" in html and 'rel="sponsored' in html and DISCLOSURE in html
-    # After 24h the deal drops off the bio page.
-    assert build_site(state, NOW + timedelta(hours=25), cfg.timezone, page) == 0
+    # After 24h the deal stays (14 days) but without Amazon's price or image.
+    assert build_site(state, NOW + timedelta(hours=25), cfg.timezone, page) == 1
+    html = page.read_text()
+    assert "$22.00" not in html and "<img" not in html and "See today's price" in html
+    assert build_site(state, NOW + timedelta(days=15), cfg.timezone, page) == 0
 
 
 def test_not_planned_queues_nothing(cfg, state):
@@ -296,7 +307,7 @@ https://example.com/x | Not Amazon | Home
     assert [d["title"] for d in deals] == ["Ninja 4-Quart Air Fryer", "Anker Charger", "Lamp"]
     assert deals[0]["category"] == "Home" and deals[0]["url"] == "https://amzn.to/3AbCdEf"
     assert "tag=mytag-20" in deals[1]["url"]
-    assert deals[2]["url"].endswith("tag=mine-20") and deals[2]["category"] == "Deal"
+    assert deals[2]["url"].endswith("tag=mine-20") and deals[2]["category"] == "Electronics"
     assert any("Not an Amazon link" in p for p in problems)
     # without a partner tag, an untagged full link is rejected
     deals, problems = manual.parse_manual_lines(["https://www.amazon.com/dp/B0ABCDEFGH | X | Home"],
@@ -306,7 +317,7 @@ https://example.com/x | Not Amazon | Home
 
 def test_manual_caption_has_no_price(cfg):
     cap = build_manual_caption({"title": "Ninja Air Fryer", "category": "Home"}, ["#deals"])
-    assert cap.startswith("#ad Deal alert: Ninja Air Fryer")
+    assert cap.startswith("#ad Tech find: Ninja Air Fryer")
     assert "$" not in cap and "%" not in cap
     assert DISCLOSURE in cap
 
@@ -350,11 +361,12 @@ def test_manual_full_flow(cfg, state, tmp_path, monkeypatch):
 
     ig = FakeInstagram()
     rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None)  # no Amazon API needed
-    assert rec["title"] == "Air Fryer" and "Deal alert" in ig.posts[0][1]
+    assert rec["title"] == "Air Fryer" and "Tech find" in ig.posts[0][1]
     assert ig.posts[0][0] == rec["image_url"]
 
     page = tmp_path / "index.html"
-    assert build_site(state, NOW + timedelta(hours=30), cfg.timezone, page) == 1  # manual deals stay 3 days
+    assert build_site(state, NOW + timedelta(days=5), cfg.timezone, page) == 1  # stays 14 days
+    assert "may have ended" in page.read_text()
     assert "See today's price on Amazon" in page.read_text()
 
 
@@ -371,11 +383,10 @@ def test_manual_waits_for_pages(cfg, state, monkeypatch):
 def test_link_amazon_short_links_without_names():
     text = "https://link.amazon/B07MkvQDq\nhttps://link.amazon/B08V9H7PO\nhttps://link.amazon/B0973BHPv | Echo Dot | Electronics"
     deals, problems = manual.parse_manual_lines([text], ["Electronics", "Home"], None, limit=9)
-    assert problems == []
-    assert [d["url"] for d in deals] == ["https://link.amazon/B07MkvQDq", "https://link.amazon/B08V9H7PO",
-                                         "https://link.amazon/B0973BHPv"]
-    assert deals[0]["title"] == manual.DEFAULT_TITLE and deals[0]["category"] == "Deal"
-    assert deals[2]["title"] == "Echo Dot" and deals[2]["category"] == "Electronics"
+    # links with no name anywhere are skipped with a note asking for one
+    assert len(problems) == 2 and all("No product name" in p for p in problems)
+    assert [d["url"] for d in deals] == ["https://link.amazon/B0973BHPv"]
+    assert deals[0]["title"] == "Echo Dot" and deals[0]["category"] == "Electronics"
 
 
 def test_failed_publish_keeps_deal_in_queue(cfg, state, monkeypatch):
@@ -404,12 +415,11 @@ Amazon.com: Apple AirPods Pro 2 Wireless Earbuds : Electronics https://a.co/d/de
 https://link.amazon/B07MkvQDq
 """
     deals, problems = manual.parse_manual_lines([text], ["Electronics", "Home"], None, limit=9)
-    assert problems == []
+    assert len(problems) == 1 and "No product name" in problems[0]
     assert [d["title"] for d in deals] == [
         "Ninja AF101 Air Fryer that Crisps, Roasts, Reheats, 4 Quart, Grey",
         "Apple AirPods Pro 2 Wireless Earbuds",
         "Echo Dot",
-        manual.DEFAULT_TITLE,
     ]
     assert deals[2]["category"] == "Electronics"
 
@@ -511,10 +521,9 @@ def test_name_from_full_amazon_url():
             "https://www.amazon.com/Amazon-Echo-Show-8-Vibrant-HD-8.7-display-Graphite-Amazon/dp/B0DC8ZMR1P?th=1&tag=rretsof21-20\n"
             "https://www.amazon.com/dp/B0CCT4LY39?tag=rretsof21-20")
     deals, problems = manual.parse_manual_lines([text], ["Electronics", "Home"], "rretsof21-20", limit=9)
-    assert problems == []
+    assert len(problems) == 1 and "No product name" in problems[0]
     assert [d["title"] for d in deals] == ["JBL Clip Ultra Portable Waterproof Integrated",
-                                           "Amazon Echo Show 8 Vibrant HD 8.7 display Graphite Amazon",
-                                           manual.DEFAULT_TITLE]
+                                           "Amazon Echo Show 8 Vibrant HD 8.7 display Graphite Amazon"]
     assert "tag=rretsof21-20" in deals[0]["url"]
 
 
@@ -526,7 +535,7 @@ def test_description_and_discount(cfg):
     assert [(d["title"], d.get("percent_off"), d["category"]) for d in deals] == [
         ("Ninja 4-Quart Air Fryer, crisps with little oil", 35, "Home"),
         ("JBL Clip 5 speaker", 40, "Electronics"),
-        ("Lamp", None, "Deal"),
+        ("Lamp", None, "Electronics"),
     ]
     assert "150%" in problems[0]
     cap = build_manual_caption(deals[0], ["#deals"], NOW, cfg.timezone)
@@ -609,3 +618,98 @@ def test_caption_keyword_for_long_amazon_titles():
     from dealbot.captions import build_manual_caption as b
     cap = b({"title": "JBL Tune 730BT (2026): Wireless Over-Ear Headphones, Bluetooth 5.3, 76H Battery Life", "percent_off": 40}, [])
     assert cap.startswith("#ad 40% off: Wireless over-ear headphones")
+
+
+def test_link_page_branding_and_tools(cfg, tmp_path):
+    state = {"posted": [
+        {"asin": "m1", "deal_no": 41, "source": "manual", "title": "Mini projector", "category": "Gadgets",
+         "url": "https://amzn.to/a", "image_url": "https://x/1.jpg", "posted_at": NOW.isoformat(), "percent_off": 35},
+        {"asin": "m1", "deal_no": 41, "source": "manual", "title": "Mini projector", "category": "Gadgets",
+         "url": "https://amzn.to/a", "image_url": "https://x/1.jpg", "posted_at": NOW.isoformat()},
+        {"asin": "m2", "deal_no": 40, "source": "manual", "title": "Smart lamp", "category": "Home tech",
+         "url": "https://amzn.to/b", "image_url": "https://x/2.jpg",
+         "posted_at": (NOW - timedelta(days=2)).isoformat()}]}
+    page = tmp_path / "index.html"
+    assert build_site(state, NOW, cfg.timezone, page, brand=cfg.brand, handle="clicksnagsave") == 2
+    html = page.read_text()
+    assert "Clicksnagsave" in html and "@clicksnagsave" in html and "Unique tech finds" in html
+    assert 'id="deal-41"' in html and 'data-cat="Home tech"' in html and "Jump to deal #" in html
+    assert html.index("<h2>Today</h2>") < html.index("Mini projector") < html.index("<h2>Earlier</h2>") < html.index("Smart lamp")
+
+
+def test_daily_mix_reel_then_carousel_with_stories(cfg, state, tmp_path, monkeypatch):
+    from datetime import datetime as dt, timezone as tzu
+    from dealbot import reel
+    monkeypatch.setattr(reel, "SECONDS", 1)
+    monkeypatch.setattr(manual, "CARDS_DIR", tmp_path)
+    monkeypatch.setattr(manual.make_card, "__defaults__", (tmp_path,))
+    monkeypatch.setattr(manual, "PHOTOS_DIR", tmp_path / "photos")
+    monkeypatch.setattr(cli, "image_ready", lambda url: True)
+    real = load_config()
+    gh = FakeGitHub()
+    morning = dt(2026, 12, 10, 13, 5, tzinfo=tzu.utc)  # 7:05 AM CST
+    cli.cmd_find_manual(real, state, gh, morning, log=lambda *_: None)
+    gh.issues[1]["body"] += ("\nhttps://amzn.to/A1 | Mini projector | 35%\n"
+                             "https://amzn.to/B2 | Smart lamp | Home tech\nhttps://amzn.to/C3 | Desk fan | 40%\n")
+    gh.issues[1].update(state="closed", state_reason="completed")
+    cli.cmd_approve(real, state, gh, 1, morning, log=lambda *_: None)
+    assert (tmp_path / "cover-2026-12-10.jpg").exists()
+
+    class IG(FakeInstagram):
+        stories, carousels = [], []
+        def publish_story_video(self, path): self.stories.append(path.name); return "s"
+        def publish_carousel(self, urls, caption): self.carousels.append((urls, caption)); return "c1"
+    ig = IG()
+    assert cli.cmd_publish(real, state, None, ig, dt(2026, 12, 10, 19, 10, tzinfo=tzu.utc), log=lambda *_: None)["media_type"] == "REELS"
+    assert len(ig.reels) == 1 and len(ig.stories) == 1 and not ig.posts
+    rec = cli.cmd_publish(real, state, None, ig, dt(2026, 12, 11, 0, 10, tzinfo=tzu.utc), log=lambda *_: None)
+    urls, caption = ig.carousels[0]
+    assert rec["media_type"] == "CAROUSEL" and len(urls) == 4 and urls[0].endswith("cover-2026-12-10.jpg")
+    assert caption.startswith("#ad Unique tech gift ideas: 3 finds") and "deals #1, #2, #3" in caption
+    assert state["queue"] == [] and len(ig.stories) == 3 and not ig.posts
+
+
+def test_crosspost_messages_and_tags():
+    from dealbot import crosspost
+    d = {"deal_no": 5, "title": "Mini projector", "percent_off": 35, "source": "manual",
+         "url": "https://www.amazon.com/dp/B0X?tag=main-20", "image_url": "https://x/c.jpg"}
+    msg = crosspost.message([d], "fb-20")
+    assert msg.startswith("#ad") and "tag=fb-20" in msg and "main-20" not in msg and "As an Amazon Associate" in msg
+    assert crosspost.with_tag("https://amzn.to/abc", "fb-20") == "https://amzn.to/abc"
+    calls = []
+
+    class R:
+        status_code = 200
+        content = b"1"
+        def __init__(self, b): self.b = b
+        def json(self): return self.b
+
+    class S:
+        def request(self, method, url, data=None, params=None, timeout=None):
+            calls.append((method, url, data or params))
+            return R({"id": "123"})
+    fb = crosspost.Facebook("tok", "fb-20", session=S())
+    fb.post([d], log=lambda *_: None)
+    assert calls[-1][1].endswith("/123/photos") and calls[-1][2]["url"] == "https://x/c.jpg"
+    th = crosspost.Threads("u1", "tok", session=S(), poll_seconds=0)
+    th.post([d], log=lambda *_: None)
+    assert calls[-3][1].endswith("/u1/threads") and len(calls[-3][2]["text"]) <= 500
+    assert calls[-1][1].endswith("/u1/threads_publish")
+
+
+def test_weekly_report():
+    from dealbot import weekly
+
+    class IG:
+        def _call(self, method, path, metric=""):
+            if "views" in metric:
+                raise RuntimeError("unsupported metric")
+            reach = 300 if path.startswith("r") else 100
+            return {"data": [{"name": m, "values": [{"value": reach if m == "reach" else 2}]} for m in metric.split(",")]}
+    state = {"posted": [
+        {"media_id": "r1", "media_type": "REELS", "deal_no": 1, "title": "Projector", "posted_at": NOW.isoformat()},
+        {"media_id": "c1", "media_type": "CAROUSEL", "deal_no": 2, "title": "Lamp", "posted_at": NOW.isoformat()},
+        {"media_id": "c1", "media_type": "CAROUSEL", "deal_no": 3, "title": "Fan", "posted_at": NOW.isoformat()}]}
+    title, body = weekly.build_report(state, IG(), NOW + timedelta(days=1), "America/Chicago")
+    assert title.startswith("📊 Weekly results") and body.count("| Carousel |") == 2  # one post row, one average row
+    assert "Best format this week: Reels" in body and "| Reels | 1 | 300 |" in body

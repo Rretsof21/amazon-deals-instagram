@@ -11,6 +11,7 @@ from dealbot.captions import build_manual_caption  # noqa: E402
 out = Path("previews")
 for old in list(out.glob("*.jpg")) + list(out.glob("*.mp4")):
     old.unlink()
+design.render_cover("Unique tech gift ideas").save(out / "cover-preview.jpg", "JPEG", quality=92)
 for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 1):
     if not line.strip() or line.startswith("#"):
         continue
@@ -34,6 +35,6 @@ for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 
             print("  product check unavailable:", exc)
     deal["deal_no"] = 100 + n
     print("  saved", design.save(deal, out, photo))
-    print("  caption:\n    " + build_manual_caption(deal, ["#amazondeals", "#deals"]).replace("\n", "\n    "))
+    print("  caption:\n    " + build_manual_caption(deal, ["#gadgets", "#techfinds"], brand={"caption_question": "Would you use this?"}).replace("\n", "\n    "))
     if not list(out.glob("*.mp4")):
         print("  reel", reel.make_reel(deal, out / f"{deal['asin']}.mp4", photo))
