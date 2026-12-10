@@ -106,4 +106,4 @@ brand:
   tagline: "Unique tech finds on Amazon, 30%+ off. New picks every day."
   caption_question: "Would you use this?"
   # Set this after turning on Meta's Comment to Message (e.g. LINK). Adds "Comment LINK for the link".
-  comment_keyword: ""
+  comment_keyword: "LINK"
