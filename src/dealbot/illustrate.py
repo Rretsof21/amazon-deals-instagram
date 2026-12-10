@@ -56,6 +56,11 @@ robot vacuum|cordless vacuum|vacuum cleaner|vacuum|mop|air purifier|humidifier|d
 space heater|heater|tower fan|fan|desk lamp|floor lamp|lamp|string lights|mattress topper|mattress
 pillow|sheet set|sheets|comforter|blanket|towels|bath towels|rug|curtains|shower head|storage bins
 organizer|shelf|bookshelf|desk|office chair|chair|mirror|trash can|wall clock|clock|candle|diffuser
+smart bird feeder|bird feeder|levitating lamp|levitating plant pot|mini projector|portable projector|smart ring
+bluetooth tracker|item tracker|key finder|label maker|mini printer|instant camera|action camera|dash cam
+portable monitor|monitor light bar|light bar|mechanical keyboard|vr headset|drone|electric scooter|e-bike
+smart glasses|translator|smart garden|plant monitor|smart lock|video doorbell|robot lawn mower|pool robot
+water flosser|massage gun|neck massager|heated jacket|hand warmer|mug warmer|smart mug|led strip lights
 """.strip().splitlines()
 PRODUCT_TYPES = sorted({t for line in PRODUCT_TYPES for t in line.split("|")}, key=len, reverse=True)
 _TYPE_RE = re.compile(r"\b(" + "|".join(re.escape(t) for t in PRODUCT_TYPES) + r")\b", re.I)
