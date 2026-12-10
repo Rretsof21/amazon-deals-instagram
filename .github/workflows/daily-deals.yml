@@ -4,8 +4,11 @@ on:
   schedule:
     # GitHub cron is UTC. Both run; the job only continues at morning_hour
     # (7 AM Central) so it is right in winter and summer time.
-    - cron: "0 12 * * *"
-    - cron: "0 13 * * *"
+    # Off the hour (GitHub drops many :00 runs under load), with backups; the job only acts once a day.
+    - cron: "17 12 * * *"
+    - cron: "17 13 * * *"
+    - cron: "47 13 * * *"
+    - cron: "17 14 * * *"
   workflow_dispatch:
 
 permissions:
