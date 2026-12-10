@@ -117,7 +117,8 @@ def from_env(cfg) -> list:
     page_token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
     if on.get("facebook") and page_token and os.environ.get("FACEBOOK_CROSSPOST", "true").lower() != "false":
         out.append(Facebook(page_token, tags.get("facebook") or None))
-    tu, tt = os.environ.get("THREADS_USER_ID", "").strip(), os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
+    tt = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
+    tu = os.environ.get("THREADS_USER_ID", "").strip() or ("me" if tt else "")  # the API accepts "me"
     if on.get("threads") and tu and tt:
         out.append(Threads(tu, tt, tags.get("threads") or None))
     return out
