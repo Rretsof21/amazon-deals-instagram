@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rretsof21.github.io/amazon-deals-instagram/sitemap.xml

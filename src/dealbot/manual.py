@@ -240,7 +240,7 @@ def card_url(repo: str, deal_id: str, branch: str = "main") -> str:
 
 
 def cleanup_cards(state: dict, out_dir: Path = CARDS_DIR) -> None:
-    keep = {d["asin"] for d in state.get("queue", []) + state.get("posted", [])}
+    keep = {d["asin"] for d in state.get("queue", []) + state.get("posted", []) if not d.get("removed")}
     if out_dir.exists():  # carousel covers are kept for 3 days
         cutoff = time.time() - 3 * 86400
         keep |= {f.stem for f in out_dir.glob("cover-*.jpg") if f.stat().st_mtime > cutoff}

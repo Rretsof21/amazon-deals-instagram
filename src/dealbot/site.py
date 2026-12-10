@@ -168,7 +168,8 @@ def build_site(state: dict, now: datetime, tz: str, path: Path = PAGE_PATH,
                brand: dict | None = None, handle: str = "", site_url: str = "") -> int:
     brand = brand or {}
     live = [p for p in state.get("posted", [])
-            if p.get("url") and datetime.fromisoformat(p["posted_at"]) >= now - timedelta(days=KEEP_DAYS)]
+            if p.get("url") and not p.get("removed")
+            and datetime.fromisoformat(p["posted_at"]) >= now - timedelta(days=KEEP_DAYS)]
     # one entry per deal (a deal can appear in a Reel and again in a carousel)
     seen, unique = set(), []
     for p in sorted(live, key=lambda p: p["posted_at"], reverse=True):

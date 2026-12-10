@@ -24,7 +24,7 @@ def build_report(state: dict, ig, now: datetime, tz: str, stats_out: dict | None
     start = now - timedelta(days=7)
     posts, seen = [], set()
     for p in state.get("posted", []):
-        if datetime.fromisoformat(p["posted_at"]) < start or p.get("media_id") in seen:
+        if p.get("removed") or datetime.fromisoformat(p["posted_at"]) < start or p.get("media_id") in seen:
             continue
         seen.add(p.get("media_id"))
         posts.append(p)

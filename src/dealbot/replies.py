@@ -57,7 +57,7 @@ def run(ig, state: dict, now: datetime, our_username: str = "", keyword: str = "
     done = set(replied)
     recent, seen = [], set()
     for p in reversed(state.get("posted", [])):
-        if p.get("media_id") in seen or datetime.fromisoformat(p["posted_at"]) < now - timedelta(days=3):
+        if p.get("removed") or p.get("media_id") in seen or datetime.fromisoformat(p["posted_at"]) < now - timedelta(days=3):
             continue
         seen.add(p.get("media_id"))
         recent.append(p)
