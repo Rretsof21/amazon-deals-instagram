@@ -1,6 +1,8 @@
 {
   "history": {
+    "m44893985e1": "2026-12-10T13:13:20.878408+00:00",
     "m67920c3981": "2026-12-09T19:23:46.832639+00:00",
+    "m6b1270ccf6": "2026-12-10T13:13:20.878408+00:00",
     "m7a7c1a72a4": "2026-12-09T20:09:59.493274+00:00"
   },
   "pending": null,
@@ -31,30 +33,37 @@
       "source": "manual",
       "title": "Euphro 10.1'' Digital Picture Frame with 32GB Storage, Digital Photo Frame with Touch Screen",
       "url": "https://link.amazon/B0hwCppnB"
-    }
-  ],
-  "queue": [
+    },
     {
       "asin": "m6b1270ccf6",
+      "caption": "#ad 50% OFF: JBL Tune 730BT (2026): Wireless Over-Ear Headphones Bluetooth\u00ae 6.0 (Black)\n\n50% off on Amazon as of Dec 10, 2026 7:13 AM CST. Tap the link in our bio to see today's price.\n\nDiscounts can end at any time, so check Amazon for the current price.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#amazondeals #deals #sale #amazonfinds",
       "category": "Deal",
       "found_at": "2026-12-09T20:06:41.611768+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m6b1270ccf6.jpg",
+      "media_id": "17942844756122726",
       "percent_off": 50,
+      "permalink": "https://www.instagram.com/p/DgxPBkQjlrD/",
+      "posted_at": "2026-12-10T13:13:20.878408+00:00",
       "source": "manual",
       "title": "JBL Tune 730BT (2026): Wireless Over-Ear Headphones Bluetooth\u00ae 6.0 (Black)",
       "url": "https://link.amazon/B0aJBPTuK"
     },
     {
       "asin": "m44893985e1",
+      "caption": "#ad 59% OFF: Amazon Echo Spot, Smart alarm clock, Designed for Alexa+, Black\n\n59% off on Amazon as of Dec 10, 2026 7:13 AM CST. Tap the link in our bio to see today's price.\n\nDiscounts can end at any time, so check Amazon for the current price.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#amazondeals #deals #sale #amazonfinds",
       "category": "Deal",
       "found_at": "2026-12-09T20:06:41.611768+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m44893985e1.jpg",
+      "media_id": "18100060142267166",
       "percent_off": 59,
+      "permalink": "https://www.instagram.com/p/DgxPDeXDpa2/",
+      "posted_at": "2026-12-10T13:13:20.878408+00:00",
       "source": "manual",
       "title": "Amazon Echo Spot, Smart alarm clock, Designed for Alexa+, Black",
       "url": "https://link.amazon/B0b7yUnCA"
     }
   ],
+  "queue": [],
   "slots_done": {
     "2026-12-09": [
       "13:00"
