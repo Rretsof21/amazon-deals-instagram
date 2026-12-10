@@ -486,7 +486,7 @@ def test_redraws_when_product_missing(monkeypatch):
         def post(self, url, headers=None, json=None, timeout=None):
             if "llava" in url:
                 return Resp({"description": next(answers)})
-            seeds.append(json["seed"]); return Resp({"image": base64.b64encode(buf.getvalue()).decode()})
+            seeds.append(json["prompt"]); assert set(json) == {"prompt", "steps"}; return Resp({"image": base64.b64encode(buf.getvalue()).decode()})
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a"); monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "t")
     illustrate.generate("Wireless Headphones", "Electronics", session=S())
     assert len(seeds) == 3 and len(set(seeds)) == 3

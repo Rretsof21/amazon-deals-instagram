@@ -15,6 +15,8 @@ import requests
 
 MODEL = "@cf/black-forest-labs/flux-1-schnell"
 VISION_MODEL = "@cf/llava-hf/llava-1.5-7b-hf"
+RETRY_HINTS = ("", " Studio-style shot, the product fills most of the frame.",
+               " Simple plain backdrop, the product alone in sharp focus.")
 SCENES = {
     "home": "on a tidy, bright modern kitchen counter or living room shelf",
     "electronics": "on a clean minimalist desk with soft daylight",
@@ -153,7 +155,9 @@ def generate(title: str, category: str, session: requests.Session | None = None,
     check = bool(product_type(title))
     img = None
     for i in range(attempts if check else 1):
-        result = _run(http, MODEL, {"prompt": build_prompt(title, category), "steps": 6, "seed": 1000 + i})
+        # flux-1-schnell takes no seed, so vary the wording to get a different picture on retries.
+        prompt = build_prompt(title, category) + RETRY_HINTS[i % len(RETRY_HINTS)]
+        result = _run(http, MODEL, {"prompt": prompt, "steps": 6})
         b64 = result.get("image")
         if not b64:
             raise IllustrationError("Cloudflare AI response had no image")
