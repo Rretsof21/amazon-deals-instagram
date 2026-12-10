@@ -6,9 +6,10 @@
     "m67920c3981": "2026-12-09T19:23:46.832639+00:00",
     "m6b1270ccf6": "2026-12-10T13:13:20.878408+00:00",
     "m7a7c1a72a4": "2026-12-09T20:09:59.493274+00:00",
-    "mbe745b1395": "2026-12-10T15:25:30.184158+00:00"
+    "mbe745b1395": "2026-12-10T15:25:30.184158+00:00",
+    "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
-  "last_drip": "2026-12-10T15:25:30.184158+00:00",
+  "last_drip": "2026-12-10T19:21:23.832352+00:00",
   "pending": null,
   "posted": [
     {
@@ -20,10 +21,10 @@
       "media_id": "17943068664406415",
       "permalink": "https://www.instagram.com/p/DgvUntzl9Jf/",
       "posted_at": "2026-12-09T19:23:46.832639+00:00",
+      "removed": true,
       "source": "manual",
       "title": "Today's Amazon find",
-      "url": "https://link.amazon/B07MkvQDq",
-      "removed": true
+      "url": "https://link.amazon/B07MkvQDq"
     },
     {
       "asin": "m7a7c1a72a4",
@@ -35,10 +36,10 @@
       "percent_off": 40,
       "permalink": "https://www.instagram.com/p/DgvZ6K3jhcD/",
       "posted_at": "2026-12-09T20:09:59.493274+00:00",
+      "removed": true,
       "source": "manual",
       "title": "Euphro 10.1'' Digital Picture Frame with 32GB Storage, Digital Photo Frame with Touch Screen",
-      "url": "https://link.amazon/B0hwCppnB",
-      "removed": true
+      "url": "https://link.amazon/B0hwCppnB"
     },
     {
       "asin": "m6b1270ccf6",
@@ -50,10 +51,10 @@
       "percent_off": 50,
       "permalink": "https://www.instagram.com/p/DgxPBkQjlrD/",
       "posted_at": "2026-12-10T13:13:20.878408+00:00",
+      "removed": true,
       "source": "manual",
       "title": "JBL Tune 730BT (2026): Wireless Over-Ear Headphones Bluetooth\u00ae 6.0 (Black)",
-      "url": "https://link.amazon/B0aJBPTuK",
-      "removed": true
+      "url": "https://link.amazon/B0aJBPTuK"
     },
     {
       "asin": "m44893985e1",
@@ -65,10 +66,10 @@
       "percent_off": 59,
       "permalink": "https://www.instagram.com/p/DgxPDeXDpa2/",
       "posted_at": "2026-12-10T13:13:20.878408+00:00",
+      "removed": true,
       "source": "manual",
       "title": "Amazon Echo Spot, Smart alarm clock, Designed for Alexa+, Black",
-      "url": "https://link.amazon/B0b7yUnCA",
-      "removed": true
+      "url": "https://link.amazon/B0b7yUnCA"
     },
     {
       "asin": "mbe745b1395",
@@ -82,24 +83,31 @@
       "percent_off": 42,
       "permalink": "https://www.instagram.com/p/DgxeJfGINY6/",
       "posted_at": "2026-12-10T15:25:30.184158+00:00",
+      "removed": true,
       "source": "manual",
       "title": "Garmin Venu\u00ae 3S, Premium Fitness Smartwatch, 41mm, French Gray",
-      "url": "https://link.amazon/B0es3mftF",
-      "removed": true
-    }
-  ],
-  "queue": [
+      "url": "https://link.amazon/B0es3mftF"
+    },
     {
       "asin": "mfea7207364",
+      "caption": "#ad 32% off: Smartwatch\nLink in bio, deal #6\n32% off as of Dec 10, 2026 1:21 PM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
       "category": "Gadgets",
       "deal_no": 6,
       "found_at": "2026-12-10T15:19:16.253036+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mfea7207364.jpg",
+      "media_id": "17867910828692668",
+      "media_type": "REELS",
       "percent_off": 32,
+      "permalink": "https://www.instagram.com/reel/Dgx5KKEv8o2/",
+      "posted_at": "2026-12-10T19:21:23.832352+00:00",
+      "slot": "13:00",
+      "slot_time": "13:00",
       "source": "manual",
       "title": "Fitbit Sense 2 Health and Fitness Smartwatch - Shadow Grey/Graphite",
       "url": "https://link.amazon/B03ENHZrO"
-    },
+    }
+  ],
+  "queue": [
     {
       "asin": "m2be6840762",
       "category": "Gadgets",
@@ -112,12 +120,14 @@
       "url": "https://link.amazon/B06ouJCNS"
     }
   ],
+  "replied_comments": [],
   "slots_done": {
     "2026-12-09": [
       "13:00"
     ],
     "2026-12-10": [
-      "09:00"
+      "09:00",
+      "13:00"
     ]
   }
 }
