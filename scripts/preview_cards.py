@@ -15,6 +15,22 @@ design.render_cover("Unique tech gift ideas").save(out / "cover-preview.jpg", "J
 for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 1):
     if not line.strip() or line.startswith("#"):
         continue
+    if line.startswith("redo:"):
+        # redo: ASIN -> regenerate the illustration and card of a deal already in the queue
+        asin = line[5:].strip()
+        from dealbot import manual, state as state_mod
+        deal = next((d for d in state_mod.load_state().get("queue", []) if d.get("asin") == asin), None)
+        if not deal:
+            print(f"redo {asin}: not in the queue")
+            continue
+        try:
+            photo = illustrate.generate(deal["title"], deal["category"])
+        except Exception as exc:
+            print(f"redo {asin}: illustration failed, card kept: {exc}")
+            continue
+        manual.save_photo(deal, photo)
+        print(f"redo {asin}: new card", manual.make_photo_card(deal, photo))
+        continue
     parts = [p.strip() for p in line.split("|")]
     title, pct, cat = (parts + ["", "", "Electronics"])[:3]
     deal = {"asin": f"preview{n}-" + re.sub(r"[^a-z0-9]+", "-", title.lower())[:30].strip("-"),

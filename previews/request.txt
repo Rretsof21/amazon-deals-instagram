@@ -1,5 +1,4 @@
 # Edit and push to re-render previews (title | NN% | category). The first line also gets a Reel preview.
+# "redo: ASIN" regenerates the picture and card of a deal already in the queue.
+redo: m2be6840762
 Fitbit Sense 2 Health and Fitness Smartwatch - Shadow Grey/Graphite | 30% | Gadgets
-Garmin Venu 3 Smartwatch, Slate | 30% | Gadgets
-Bose SoundLink Max Portable Speaker, Black | 30% | Gadgets
-# rerender 19:38

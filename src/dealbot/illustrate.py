@@ -163,6 +163,9 @@ def build_prompt(title: str, category: str) -> str:
     if color:
         detail.append(f"The product's colour is exactly {color}; keep the product itself {color}, "
                       "do not recolour it to match the background.")
+    else:
+        detail.append("Give the product a realistic, understated factory colour (black, gray, white or silver), "
+                      "not a pastel or novelty colour.")
     if shape:
         detail.append(f"It has {shape}.")
     # Accurate 3D product render: true shape and colour, but still clearly a render, not a photo.

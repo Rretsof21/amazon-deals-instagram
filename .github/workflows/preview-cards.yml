@@ -35,6 +35,6 @@ jobs:
         run: |
           git config user.name "dealbot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add previews
+          git add previews data/photos docs/cards
           git diff --cached --quiet || git commit -m "Preview cards [skip ci]"
           for i in 1 2 3; do git push && break; git pull --rebase; done
