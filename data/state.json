@@ -1,11 +1,14 @@
 {
   "deal_counter": 7,
+  "drip": [],
   "history": {
     "m44893985e1": "2026-12-10T13:13:20.878408+00:00",
     "m67920c3981": "2026-12-09T19:23:46.832639+00:00",
     "m6b1270ccf6": "2026-12-10T13:13:20.878408+00:00",
-    "m7a7c1a72a4": "2026-12-09T20:09:59.493274+00:00"
+    "m7a7c1a72a4": "2026-12-09T20:09:59.493274+00:00",
+    "mbe745b1395": "2026-12-10T15:25:30.184158+00:00"
   },
+  "last_drip": "2026-12-10T15:25:30.184158+00:00",
   "pending": null,
   "posted": [
     {
@@ -62,20 +65,25 @@
       "source": "manual",
       "title": "Amazon Echo Spot, Smart alarm clock, Designed for Alexa+, Black",
       "url": "https://link.amazon/B0b7yUnCA"
-    }
-  ],
-  "queue": [
+    },
     {
       "asin": "mbe745b1395",
+      "caption": "#ad 42% off: Smartwatch\nLink in bio, deal #5\n42% off as of Dec 10, 2026 9:25 AM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
       "category": "Gadgets",
       "deal_no": 5,
       "found_at": "2026-12-10T15:19:16.253036+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mbe745b1395.jpg",
+      "media_id": "18138482495505516",
+      "media_type": "IMAGE",
       "percent_off": 42,
+      "permalink": "https://www.instagram.com/p/DgxeJfGINY6/",
+      "posted_at": "2026-12-10T15:25:30.184158+00:00",
       "source": "manual",
       "title": "Garmin Venu\u00ae 3S, Premium Fitness Smartwatch, 41mm, French Gray",
       "url": "https://link.amazon/B0es3mftF"
-    },
+    }
+  ],
+  "queue": [
     {
       "asin": "mfea7207364",
       "category": "Gadgets",
@@ -102,6 +110,9 @@
   "slots_done": {
     "2026-12-09": [
       "13:00"
+    ],
+    "2026-12-10": [
+      "09:00"
     ]
   }
 }
