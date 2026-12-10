@@ -9,6 +9,9 @@ on:
     - cron: "17 13 * * *"
     - cron: "47 13 * * *"
     - cron: "17 14 * * *"
+  push:
+    branches: [main]
+    paths: ["triggers/morning.txt"]   # backup trigger if GitHub skips scheduled runs
   workflow_dispatch:
 
 permissions:
