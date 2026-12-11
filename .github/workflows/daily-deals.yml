@@ -46,7 +46,7 @@ jobs:
           AMAZON_PARTNER_TAG: ${{ secrets.AMAZON_PARTNER_TAG }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python -m dealbot find ${{ github.event_name == 'schedule' && '--morning-only' || '' }}
+        run: python -m dealbot find ${{ github.event_name != 'workflow_dispatch' && '--morning-only' || '' }}
       - name: Save state
         if: always()
         run: ./scripts/commit-state.sh "Daily deals $(date -u +%F)"
