@@ -1,1 +1,2 @@
 # Changing this file starts the Daily deals workflow (backup when GitHub skips the schedule).
+backup 2026-12-11T13:16Z
