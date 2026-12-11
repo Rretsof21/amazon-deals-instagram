@@ -889,3 +889,61 @@ def test_illustration_keeps_true_colour_and_shape():
     # Unknown colour or shape: the prompt and question stay plain
     assert illustrate.attributes("Smart bird feeder with camera")[0] == ""
     assert "slate" in illustrate.attributes("Garmin Venu 3 Smartwatch, Slate")[0]
+
+
+def test_reference_photo_method(monkeypatch):
+    import base64, io
+    from PIL import Image
+    from dealbot import illustrate, reference
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "tok")
+    monkeypatch.setenv("BRAVE_API_KEY", "brave")
+
+    def jpeg(size):
+        b = io.BytesIO(); Image.new("RGB", size, (20, 20, 20)).save(b, "JPEG"); return b.getvalue()
+
+    class R:
+        def __init__(self, data=None, content=b""):
+            self.data, self.content, self.status_code, self.text = data, content, 200, ""
+        def json(self): return self.data
+        def raise_for_status(self): pass
+
+    posts, gets = [], []
+
+    class S:
+        def get(self, url, params=None, headers=None, timeout=None):
+            gets.append(url)
+            if url == reference.SEARCH_URL:
+                assert headers["X-Subscription-Token"] == "brave"
+                return R({"results": [
+                    {"title": "WOLFBOX MegaFlow 50", "url": "https://www.amazon.com/x", "properties": {"url": "https://m.media-amazon.com/a.jpg"}},
+                    {"title": "WOLFBOX MF100 blower review", "url": "https://review.example/mf100", "properties": {"url": "https://review.example/mf100.jpg"}},
+                    {"title": "WOLFBOX MegaFlow 50 air duster", "url": "https://maker.example/megaflow-50", "properties": {"url": "https://maker.example/mf50.jpg"}},
+                ]})
+            return R(content=jpeg((400, 400)))
+
+        def post(self, url, headers=None, json=None, timeout=None):
+            posts.append((url, json))
+            if url.endswith(illustrate.VISION_MODEL):
+                if json["max_tokens"] > 5:
+                    return R({"success": True, "result": {"response": "A black pistol-grip blower with a long slim nozzle and a round battery base, matte finish."}})
+                return R({"success": True, "result": {"response": "Yes."}})
+            return R({"success": True, "result": {"image": base64.b64encode(jpeg((16, 16))).decode()}})
+
+    logs = []
+    img = illustrate.generate("WOLFBOX MegaFlow 50 Compressed Air Duster", "Gadgets", session=S(), log=logs.append)
+    assert img.size == (16, 16)
+    assert gets[1] == "https://maker.example/mf50.jpg"  # Amazon image and the wrong model were skipped
+    flux = [j for u, j in posts if u.endswith(illustrate.MODEL)]
+    assert len(flux) == 1 and "pistol-grip" in flux[0]["prompt"] and "pastel desk" in flux[0]["prompt"]
+    assert "image" not in flux[0]  # the reference photo never goes to the image model
+    assert any("reference" in l for l in logs)
+
+
+def test_reference_falls_back_without_match(monkeypatch):
+    from dealbot import reference
+    monkeypatch.delenv("BRAVE_API_KEY", raising=False)
+    assert reference.find_description("WOLFBOX MegaFlow 50", "air duster") == ""
+    assert reference.model_tokens("WOLFBOX MegaFlow 50 Compressed Air Duster") == ["wolfbox", "megaflow", "50"]
+    assert reference.model_tokens("TOLOCO Massage Gun, Deep Tissue") == []  # no model name: title-only method
+    assert not reference.matches("WOLFBOX MF100 blower", ["wolfbox", "megaflow", "50"])

@@ -177,6 +177,19 @@ def build_prompt(title: str, category: str) -> str:
             "Absolutely no text, letters, words, logos, labels or brand marks anywhere. No people.")
 
 
+def build_reference_prompt(title: str, category: str, description: str) -> str:
+    """Same look as build_prompt (soft pastel scene, studio light, room below for the card text),
+    but the product itself is drawn from a description of a real photo of it."""
+    subject = generic_subject(title)
+    scene = SCENES.get(category.lower(), "in a bright, softly lit setting")
+    return (f"A {subject}. What it looks like: {description} "
+            f"Accurate, true-to-life 3D product render: the {subject} is the main subject, large and centered "
+            f"in the upper half of the frame, {scene}, soft studio lighting, gentle shadows, softly blurred "
+            "neutral background. Keep the product's exact colours, proportions and details as described; "
+            "do not recolour it to match the background. Calm empty space below the product. "
+            "Absolutely no text, letters, words, logos, labels or brand marks anywhere. No people.")
+
+
 def check_question(title: str) -> str:
     subject = generic_subject(title)
     color, shape = attributes(title)
@@ -226,7 +239,17 @@ def shows_product(http, img, title: str) -> bool:
     return not answer.lower().startswith("no")
 
 
-def generate(title: str, category: str, session: requests.Session | None = None, attempts: int = 3):
+def _draw(http, prompt: str):
+    from PIL import Image
+    result = _run(http, MODEL, {"prompt": prompt, "steps": 6})
+    b64 = result.get("image")
+    if not b64:
+        raise IllustrationError("Cloudflare AI response had no image")
+    return Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
+
+
+def generate(title: str, category: str, session: requests.Session | None = None, attempts: int = 3,
+             use_reference: bool = True, log=print):
     """Returns a PIL image of the product, or raises IllustrationError.
 
     When the product type is known, each image is checked by a vision model and redrawn
@@ -237,15 +260,25 @@ def generate(title: str, category: str, session: requests.Session | None = None,
     http = session or requests.Session()
     subject = generic_subject(title)
     check = bool(product_type(title))
+    if use_reference:
+        from . import reference
+        description = reference.find_description(title, subject, http, log=log)
+        if description:
+            try:
+                for i in range(2):
+                    prompt = build_reference_prompt(title, category, description) + RETRY_HINTS[i]
+                    img = _draw(http, prompt)
+                    if shows_product(http, img, title):
+                        log("  picture drawn from reference photo description")
+                        return img
+                log("  reference picture failed the check, using the title-only method")
+            except IllustrationError as exc:
+                log(f"  reference picture failed ({exc}), using the title-only method")
     img = None
     for i in range(attempts if check else 1):
         # flux-1-schnell takes no seed, so vary the wording to get a different picture on retries.
         prompt = build_prompt(title, category) + RETRY_HINTS[i % len(RETRY_HINTS)]
-        result = _run(http, MODEL, {"prompt": prompt, "steps": 6})
-        b64 = result.get("image")
-        if not b64:
-            raise IllustrationError("Cloudflare AI response had no image")
-        img = Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
+        img = _draw(http, prompt)
         if not check or shows_product(http, img, title):
             return img
     raise IllustrationError(f"AI images didn't show the {subject} after {attempts} tries")

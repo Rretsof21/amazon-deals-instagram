@@ -84,6 +84,19 @@ daily allowance (10,000 Neurons/day; each image is about 60).
 If the secrets are missing or Cloudflare fails, posts fall back to the text graphic and the
 issue comment says so.
 
+### More accurate pictures from a reference photo (free)
+
+With a Brave Search API key, the pipeline looks up a web photo of the exact model (brand and model
+name must match; Amazon photos are skipped), has AI describe it in words, and draws the picture from
+that description. The photo itself is never saved or posted. If no matching photo is found, it uses
+the title-only method above.
+
+1. Sign up at **https://api-dashboard.search.brave.com** and choose the **Search** plan. It includes
+   $5 of free credit each month (about 1,000 searches; this pipeline uses about 10 a day). Brave asks
+   for a card to prevent abuse; set a usage limit of $5 in the dashboard so it never charges.
+2. **API Keys → Add API key**, copy it.
+3. Add the repository **secret** `BRAVE_API_KEY`.
+
 ## Growth features: one-time steps
 
 Everything below is optional; the pipeline works without it and switches each part on when it's ready.
