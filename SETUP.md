@@ -143,3 +143,32 @@ Run **Actions → Check setup** after each step to confirm.
     `https://rretsof21.github.io/amazon-deals-instagram/` and submit `sitemap.xml`.
 11. **Drafts.** After you close the morning checklist, the bot's comment has ready-to-paste Reddit,
     Facebook group and collab DM drafts. Posting those stays manual on purpose.
+
+## YouTube Shorts (free, optional)
+
+The 1 PM Reel is also uploaded to YouTube as a Short, with #ad, the Associates disclosure, the
+deal number and a link to the deals page in the description (YouTube descriptions can hold links).
+It is marked as containing AI-generated imagery. Without these secrets nothing happens.
+
+1. Make sure your Google account has a YouTube channel (youtube.com → profile → Create a channel).
+   A brand channel named ClickSnagSave works well.
+2. **https://console.cloud.google.com** → create a project (e.g. "ClickSnagSave") →
+   **APIs & Services → Library** → enable **YouTube Data API v3**.
+3. **Google Auth Platform → Branding/Audience** (OAuth consent screen): User type **External**,
+   app name "ClickSnagSave uploader", your email. Under **Audience**, click **Publish app**
+   (In production). Otherwise Google expires the login after 7 days. Google doesn't need to verify the app for your own use.
+4. **Clients → Create client** → type **Web application** → under *Authorized redirect URIs* add
+   `https://developers.google.com/oauthplayground` → Create. Copy the **Client ID** and **Client secret**.
+5. Open **https://developers.google.com/oauthplayground** → gear icon (top right) → tick
+   **Use your own OAuth credentials** → paste the Client ID and secret.
+   In *Step 1*, type `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly`
+   in the box → **Authorize APIs** → pick the account/channel → on "Google hasn't verified this app"
+   click **Advanced → Go to ClickSnagSave uploader** → Allow.
+   In *Step 2* click **Exchange authorization code for tokens** and copy the **Refresh token**.
+6. Add repository **secrets** `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`.
+7. Run **Actions → Check setup**: it should say `[youtube] OK`.
+8. **Make the Shorts public:** Google keeps videos uploaded through a new, unaudited API project
+   private until the project passes YouTube's free API compliance audit. Submit
+   https://support.google.com/youtube/contact/yt_api_form (choose the audit/quota form, describe
+   "uploads my own daily product Short to my own channel"). Until it's approved, Shorts upload as
+   private and you can't make them public in YouTube Studio.

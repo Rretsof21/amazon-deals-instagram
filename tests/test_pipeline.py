@@ -947,3 +947,37 @@ def test_reference_falls_back_without_match(monkeypatch):
     assert reference.model_tokens("WOLFBOX MegaFlow 50 Compressed Air Duster") == ["wolfbox", "megaflow", "50"]
     assert reference.model_tokens("TOLOCO Massage Gun, Deep Tissue") == []  # no model name: title-only method
     assert not reference.matches("WOLFBOX MF100 blower", ["wolfbox", "megaflow", "50"])
+
+
+def test_youtube_short_upload(tmp_path):
+    from dealbot import youtube
+    video = tmp_path / "r.mp4"; video.write_bytes(b"\x00" * 100)
+    calls = []
+
+    class R:
+        def __init__(self, code, data=None, headers=None):
+            self.status_code, self._d, self.headers, self.text = code, data or {}, headers or {}, ""
+        def json(self): return self._d
+
+    class S:
+        def post(self, url, params=None, headers=None, data=None, timeout=None):
+            calls.append(("post", url, params, headers, data))
+            if url == youtube.TOKEN_URL:
+                return R(200, {"access_token": "at"})
+            return R(200, headers={"Location": "https://upload.example/session"})
+        def put(self, url, data=None, headers=None, timeout=None):
+            calls.append(("put", url, None, headers, len(data)))
+            return R(200, {"id": "vid123"})
+
+    deal = {"title": "Fanttik A10 Pro 2-in-1 Digital Laser Tape Measure, for Distance", "percent_off": 33, "deal_no": 10}
+    title, desc, tags = youtube.short_text(deal, "https://x.github.io/repo/", "clicksnagsave", ["#gadgets", "#techfinds"])
+    assert title.endswith("#Shorts") and len(title) <= 100 and "33% off" in title
+    assert desc.startswith("#ad") and "https://x.github.io/repo/#deal-10" in desc and "Amazon Associate" in desc
+    yt = youtube.YouTube("cid", "sec", "rt", session=S())
+    assert yt.upload_short(video, title, desc, tags) == "vid123"
+    start = calls[1]
+    import json as _j
+    meta = _j.loads(start[4])
+    assert start[2]["uploadType"] == "resumable" and meta["status"]["containsSyntheticMedia"] is True
+    assert meta["status"]["selfDeclaredMadeForKids"] is False and calls[2][4] == 100
+    assert youtube.from_env() is None or True

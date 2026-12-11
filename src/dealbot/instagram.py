@@ -162,6 +162,20 @@ def diagnose(ig_user_id: str, token: str, log=print) -> bool:
             log(f"[pinterest] FAILED: {str(exc)[:150]}")
     else:
         log("[pinterest] not set up (optional): add secrets PINTEREST_APP_ID, PINTEREST_APP_SECRET, PINTEREST_REFRESH_TOKEN")
+    from . import youtube
+    yt = youtube.from_env()
+    if yt:
+        try:
+            yt.token()
+            ch = yt.http.get("https://www.googleapis.com/youtube/v3/channels", params={"part": "snippet", "mine": "true"},
+                             headers={"Authorization": f"Bearer {yt.token()}"}, timeout=30).json()
+            items = ch.get("items") or []
+            log("[youtube] OK, token works" + (f", channel: {items[0]['snippet']['title']}" if items else
+                " (channels.list needs youtube.readonly; uploads only need youtube.upload)"))
+        except Exception as exc:
+            log(f"[youtube] FAILED: {str(exc)[:150]}")
+    else:
+        log("[youtube] not set up (optional): add secrets YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN")
     tt = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
     tu = os.environ.get("THREADS_USER_ID", "").strip() or ("me" if tt else "")  # the API accepts "me"
     if tu and tt:

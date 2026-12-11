@@ -443,7 +443,30 @@ def _record_reel(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: s
         path = reel_mod.make_reel(deal, Path(tmp) / f"{deal['asin']}.mp4", manual.load_photo(deal))
         log(f"Rendered Reel ({path.stat().st_size // 1024} KB)")
         media_id = ig.publish_reel(path, caption)
-    return _record_post(cfg, state, ig, deal, caption, slot, now, log, media_id=media_id, media_type="REELS")
+        yt_id = _youtube_short(cfg, state, deal, path, log)
+    rec = _record_post(cfg, state, ig, deal, caption, slot, now, log, media_id=media_id, media_type="REELS")
+    if yt_id:
+        rec["youtube_id"] = yt_id
+    return rec
+
+
+def _youtube_short(cfg: Config, state: dict, deal: dict, path, log) -> str | None:
+    """Same video as a YouTube Short. Never blocks the Instagram post."""
+    from . import youtube
+    yt = youtube.from_env()
+    if yt is None:
+        return None
+    try:
+        repo = os.environ.get("GITHUB_REPOSITORY", "")
+        site = manual.site_base_url(repo) if repo else ""
+        title, desc, tags = youtube.short_text(deal, site, cfg.instagram_handle,
+                                               _hashtags(cfg, deal["category"], state))
+        vid = yt.upload_short(path, title, desc, tags)
+        log(f"YouTube Short uploaded: https://youtube.com/shorts/{vid}")
+        return vid
+    except Exception as exc:
+        log(f"YouTube Short skipped: {exc}")
+        return None
 
 
 def _record_post(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: str | None,
