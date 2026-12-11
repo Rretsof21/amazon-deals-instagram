@@ -228,12 +228,20 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
         manual.make_cover(cfg.carousel_title(now.astimezone(ZoneInfo(cfg.timezone)).date()), _cover_id(cfg, now))
     notes = "".join(f"\n- {p}" for p in problems)
     if picks:
-        plan = []
-        if cfg.reel_slot:
-            plan.append(f"first deal as a Reel at {cfg.reel_slot}")
-        if cfg.carousel_slot:
-            plan.append(f"the rest as a carousel at {cfg.carousel_slot}")
-        plan = "; ".join(plan) or "one per slot (" + ", ".join(cfg.post_slots) + ")"
+        def clock(hhmm: str) -> str:
+            h, m = map(int, hhmm.split(":"))
+            return f"{h % 12 or 12}:{m:02d} {'AM' if h < 12 else 'PM'}"
+        plan, n = [], 0
+        for slot in sorted(cfg.post_slots):
+            if n >= len(picks):
+                break
+            if slot == cfg.carousel_slot:
+                plan.append(f"the rest as a carousel at {clock(slot)}")
+                break
+            kind = "Reel" if slot == cfg.reel_slot else "post"
+            plan.append(f"deal #{picks[n]['deal_no']} as a {kind} at {clock(slot)}")
+            n += 1
+        plan = "; ".join(plan)
         from . import drafts
         extra = drafts.render(picks, manual.site_base_url(gh.repo), cfg.instagram_handle,
                               now.astimezone(ZoneInfo(cfg.timezone)).strftime("%b %-d"))
