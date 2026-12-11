@@ -1,0 +1,4 @@
+# Trial: ASIN | web page (or image URL) showing the product. Push to run scripts/reference_trial.py.
+m57fe126cd8 | https://www.bhphotovideo.com/c/product/1769111-REG/amazon_53_027755_echo_show_5_3rd.html
+ma6553ab3a0 | https://www.popsci.com/gear/wolfbox-compressed-air-blower-review/
+m0e5dc03fb5 | https://9to5toys.com/2026/08/18/fanttik-a10-pro-2-in-1-digital-laser-tape-measure-for-distanceareavolume/
