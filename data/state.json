@@ -8,10 +8,11 @@
     "m67920c3981": "2026-12-09T19:23:46.832639+00:00",
     "m6b1270ccf6": "2026-12-10T13:13:20.878408+00:00",
     "m7a7c1a72a4": "2026-12-09T20:09:59.493274+00:00",
+    "ma6553ab3a0": "2026-12-11T19:16:41.514475+00:00",
     "mbe745b1395": "2026-12-10T15:25:30.184158+00:00",
     "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
-  "last_drip": "2026-12-11T15:16:47.808984+00:00",
+  "last_drip": "2026-12-11T19:16:41.514475+00:00",
   "pending": null,
   "posted": [
     {
@@ -143,20 +144,27 @@
       "source": "manual",
       "title": "4K Night Vision Goggles for Adult,1000FT View Range Night Vision Binoculars",
       "url": "https://link.amazon/B0jgBeYIb"
-    }
-  ],
-  "queue": [
+    },
     {
       "asin": "ma6553ab3a0",
+      "caption": "#ad 24% off: WOLFBOX MegaFlow 50 Compressed Air Duster\nLink in bio, deal #9\n24% off as of Dec 11, 2026 1:16 PM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
       "category": "Gadgets",
       "deal_no": 9,
       "found_at": "2026-12-11T13:33:53.714389+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/ma6553ab3a0.jpg",
+      "media_id": "17933880279431274",
+      "media_type": "REELS",
       "percent_off": 24,
+      "permalink": "https://www.instagram.com/reel/Dg0da-JBcZ3/",
+      "posted_at": "2026-12-11T19:16:41.514475+00:00",
+      "slot": "13:00",
+      "slot_time": "13:00",
       "source": "manual",
       "title": "WOLFBOX MegaFlow 50 Compressed Air Duster",
       "url": "https://link.amazon/B0iGUeyLX"
-    },
+    }
+  ],
+  "queue": [
     {
       "asin": "m0e5dc03fb5",
       "category": "Gadgets",
@@ -246,7 +254,8 @@
       "18:00"
     ],
     "2026-12-11": [
-      "09:00"
+      "09:00",
+      "13:00"
     ]
   }
 }
