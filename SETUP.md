@@ -93,7 +93,7 @@ the title-only method above.
 
 1. Sign up at **https://api-dashboard.search.brave.com** and choose the **Search** plan. It includes
    $5 of free credit each month (about 1,000 searches; this pipeline uses about 10 a day). Brave asks
-   for a card to prevent abuse; set a usage limit of $5 in the dashboard so it never charges.
+   for a card to prevent abuse. At about 300 searches a month you stay inside the free credit.
 2. **API Keys → Add API key**, copy it.
 3. Add the repository **secret** `BRAVE_API_KEY`.
 
