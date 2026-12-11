@@ -1,5 +1,5 @@
 {
-  "deal_counter": 7,
+  "deal_counter": 17,
   "drip": [],
   "history": {
     "m2be6840762": "2026-12-11T00:16:43.114306+00:00",
@@ -11,12 +11,7 @@
     "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
   "last_drip": "2026-12-11T00:16:43.114306+00:00",
-  "pending": {
-    "created_at": "2026-12-11T13:16:57.000208+00:00",
-    "deals": [],
-    "issue_number": 11,
-    "manual": true
-  },
+  "pending": null,
   "posted": [
     {
       "asin": "m67920c3981",
@@ -131,7 +126,118 @@
       "url": "https://link.amazon/B06ouJCNS"
     }
   ],
-  "queue": [],
+  "queue": [
+    {
+      "asin": "m02e74193c1",
+      "category": "Gadgets",
+      "deal_no": 8,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m02e74193c1.jpg",
+      "percent_off": 15,
+      "source": "manual",
+      "title": "4K Night Vision Goggles for Adult,1000FT View Range Night Vision Binoculars",
+      "url": "https://link.amazon/B0jgBeYIb"
+    },
+    {
+      "asin": "ma6553ab3a0",
+      "category": "Gadgets",
+      "deal_no": 9,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/ma6553ab3a0.jpg",
+      "percent_off": 24,
+      "source": "manual",
+      "title": "WOLFBOX MegaFlow 50 Compressed Air Duster",
+      "url": "https://link.amazon/B0iGUeyLX"
+    },
+    {
+      "asin": "m0e5dc03fb5",
+      "category": "Gadgets",
+      "deal_no": 10,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m0e5dc03fb5.jpg",
+      "percent_off": 33,
+      "source": "manual",
+      "title": "Fanttik A10 Pro 2-in-1 Digital Laser Tape Measure for Distance/Area/Volume",
+      "url": "https://link.amazon/B0chGvO4j"
+    },
+    {
+      "asin": "m48cb862168",
+      "category": "Gadgets",
+      "deal_no": 11,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m48cb862168.jpg",
+      "percent_off": 50,
+      "source": "manual",
+      "title": "Life360 Tile - Bluetooth Tracker, Keys Finder and Item Locator. Phone Finder. 4-Pack",
+      "url": "https://link.amazon/A0dYS68LB"
+    },
+    {
+      "asin": "mdee8cf6c59",
+      "category": "Gadgets",
+      "deal_no": 12,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mdee8cf6c59.jpg",
+      "percent_off": 16,
+      "source": "manual",
+      "title": "Divoom MiniToo Retro PC-Style Computer Speaker, Pixel Screen with DIY Faces",
+      "url": "https://link.amazon/B0j8sHWMa"
+    },
+    {
+      "asin": "me117f049e5",
+      "category": "Gadgets",
+      "deal_no": 13,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/me117f049e5.jpg",
+      "percent_off": 33,
+      "source": "manual",
+      "title": "TOLOCO Massage Gun, Deep Tissue Back Massager, 10 Massage Heads & Silent Brushless Motor",
+      "url": "https://link.amazon/B0cmjRVDU"
+    },
+    {
+      "asin": "m57fe126cd8",
+      "category": "Gadgets",
+      "deal_no": 14,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m57fe126cd8.jpg",
+      "percent_off": 35,
+      "source": "manual",
+      "title": "Amazon Echo Show 5 (newest model), Smart display, Designed for Alexa+",
+      "url": "https://link.amazon/B0iUkLXQg"
+    },
+    {
+      "asin": "mc93c5e5635",
+      "category": "Gadgets",
+      "deal_no": 15,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mc93c5e5635.jpg",
+      "percent_off": 10,
+      "source": "manual",
+      "title": "Elikliv Microscope, LCD Digital Coin Microscope 1000x, PC View Compatible with Windows, 4.3 Inch",
+      "url": "https://link.amazon/B0hgRCwgx"
+    },
+    {
+      "asin": "m7d7505bf73",
+      "category": "Gadgets",
+      "deal_no": 16,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m7d7505bf73.jpg",
+      "percent_off": 22,
+      "source": "manual",
+      "title": "HOTO PivotDrive Cordless Electric Screwdriver, Off-Axis Design",
+      "url": "https://link.amazon/B0dGN0lA4"
+    },
+    {
+      "asin": "m612628ba58",
+      "category": "Gadgets",
+      "deal_no": 17,
+      "found_at": "2026-12-11T13:33:53.714389+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m612628ba58.jpg",
+      "percent_off": 23,
+      "source": "manual",
+      "title": "AI Voice Recorder, Note and Meeting Recorder with Unlimited Transcription, Supports 113 Languages",
+      "url": "https://link.amazon/B04O5EACm"
+    }
+  ],
   "replied_comments": [],
   "slots_done": {
     "2026-12-09": [
