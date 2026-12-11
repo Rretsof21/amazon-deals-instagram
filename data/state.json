@@ -2,6 +2,7 @@
   "deal_counter": 17,
   "drip": [],
   "history": {
+    "m02e74193c1": "2026-12-11T15:16:47.808984+00:00",
     "m2be6840762": "2026-12-11T00:16:43.114306+00:00",
     "m44893985e1": "2026-12-10T13:13:20.878408+00:00",
     "m67920c3981": "2026-12-09T19:23:46.832639+00:00",
@@ -10,7 +11,7 @@
     "mbe745b1395": "2026-12-10T15:25:30.184158+00:00",
     "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
-  "last_drip": "2026-12-11T00:16:43.114306+00:00",
+  "last_drip": "2026-12-11T15:16:47.808984+00:00",
   "pending": null,
   "posted": [
     {
@@ -124,20 +125,27 @@
       "source": "manual",
       "title": "Bose SoundLink Max Bluetooth Speaker - Portable Wireless Party Speaker",
       "url": "https://link.amazon/B06ouJCNS"
-    }
-  ],
-  "queue": [
+    },
     {
       "asin": "m02e74193c1",
+      "caption": "#ad 15% off: 4K Night Vision Goggles for Adult,1000FT View Range Night\u2026\nLink in bio, deal #8\n15% off as of Dec 11, 2026 9:16 AM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
       "category": "Gadgets",
       "deal_no": 8,
       "found_at": "2026-12-11T13:33:53.714389+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m02e74193c1.jpg",
+      "media_id": "18354631516281771",
+      "media_type": "IMAGE",
       "percent_off": 15,
+      "permalink": "https://www.instagram.com/p/Dg0B8d5FCZe/",
+      "posted_at": "2026-12-11T15:16:47.808984+00:00",
+      "slot": "09:00",
+      "slot_time": "09:00",
       "source": "manual",
       "title": "4K Night Vision Goggles for Adult,1000FT View Range Night Vision Binoculars",
       "url": "https://link.amazon/B0jgBeYIb"
-    },
+    }
+  ],
+  "queue": [
     {
       "asin": "ma6553ab3a0",
       "category": "Gadgets",
@@ -236,6 +244,9 @@
       "09:00",
       "13:00",
       "18:00"
+    ],
+    "2026-12-11": [
+      "09:00"
     ]
   }
 }
