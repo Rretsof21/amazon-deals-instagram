@@ -18,6 +18,7 @@ import re
 TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 MAX_HOOK_WORDS = 7
 MAX_BEAT_WORDS = 4
+LONG_FORM = {"gift": 9, "send": 9}  # "Send this to the friend who loses their keys." is 9 words
 
 PATTERNS = {
     "novelty": ("Wait, that exists", "A/An <product type> that <its most surprising ability>.", "A desk lamp that floats."),
@@ -106,7 +107,7 @@ def _ask_model(title: str, pattern: str, pct, http) -> dict:
     rules = (f"Write Instagram Reel on-screen text for this Amazon product: \"{title}\""
              + (f" ({pct}% off today)" if pct else "") + ".\n"
              f"Hook pattern \"{name}\". Use exactly this form: {form} Example: \"{example}\"\n"
-             f"Rules: hook is a natural, complete phrase of 3 to {MAX_HOOK_WORDS} words in that form; "
+             f"Rules: hook is a natural, complete phrase of 3 to {LONG_FORM.get(pattern, MAX_HOOK_WORDS)} words in that form; "
              "name the product TYPE, never the brand or model; "
              "no prices or dollar amounts; no first person (I, my, we); no 'link in bio' or 'follow'; "
              "only claims the product title supports. Also write exactly 3 benefit beats of 2 to "
@@ -131,7 +132,7 @@ def write(deal: dict, pattern: str, session=None) -> dict:
         try:
             got = _ask_model(title, pattern, deal.get("percent_off"), session or requests.Session())
             h = _clean(got.get("hook", ""))
-            if valid(h, title, MAX_HOOK_WORDS):
+            if valid(h, title, LONG_FORM.get(pattern, MAX_HOOK_WORDS)):
                 hook, source = h, "ai"
             beats = [_clean(b) for b in (got.get("beats") or []) if valid(_clean(b), title, MAX_BEAT_WORDS)][:3]
         except Exception:
