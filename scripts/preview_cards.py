@@ -50,6 +50,12 @@ for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 
         except Exception as exc:
             print("  product check unavailable:", exc)
     deal["deal_no"] = 100 + n
+    from dealbot import hooks
+    hk = hooks.write(deal, "novelty")
+    deal.update(hook=hk["hook"], beats=hk["beats"])
+    print(f"  hook ({hk['source']}): {hk['hook']}  beats: {hk['beats']}")
+    for pat in ("problem", "gift", "send", "replaces"):
+        print(f"  {pat}: {hooks.write(deal, pat)['hook']}")
     print("  saved", design.save(deal, out, photo))
     print("  caption:\n    " + build_manual_caption(deal, ["#gadgets", "#techfinds"], brand={"caption_question": "Would you use this?"}).replace("\n", "\n    "))
     if not list(out.glob("*.mp4")):

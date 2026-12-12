@@ -3,7 +3,7 @@ name: Preview cards
 # Renders sample graphics (AI image + design) into previews/ without posting anything.
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths: ["previews/request.txt"]
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
