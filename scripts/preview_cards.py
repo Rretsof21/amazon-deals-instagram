@@ -54,7 +54,7 @@ for n, line in enumerate(Path("previews/request.txt").read_text().splitlines(), 
     hk = hooks.write(deal, "novelty")
     deal.update(hook=hk["hook"], beats=hk["beats"])
     print(f"  hook ({hk['source']}): {hk['hook']}  beats: {hk['beats']}")
-    for pat in ("problem", "gift", "send", "replaces"):
+    for pat in ("problem", "gift", "send", "contrast"):
         print(f"  {pat}: {hooks.write(deal, pat)['hook']}")
     print("  saved", design.save(deal, out, photo))
     print("  caption:\n    " + build_manual_caption(deal, ["#gadgets", "#techfinds"], brand={"caption_question": "Would you use this?"}).replace("\n", "\n    "))

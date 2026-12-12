@@ -20,15 +20,14 @@ MAX_HOOK_WORDS = 7
 MAX_BEAT_WORDS = 4
 
 PATTERNS = {
-    "novelty": "Wait, that exists: name the product type and its most surprising ability, e.g. 'A desk lamp that floats.'",
-    "problem": "Problem first: a short question naming an everyday problem this product solves, e.g. 'Phone always dying in bed?'",
-    "replaces": "Replaces 3 things: name up to three everyday items it replaces, e.g. 'Replaces your clock, speaker and night light.'",
-    "percent": "Category + % off: the product type and the discount, e.g. 'Noise-canceling headphones, 40% off today.'",
-    "gift": "Gift for a person: a specific kind of person it suits, e.g. 'Gift for the dad who has every gadget.'",
-    "send": "Send this to: a friend with a specific habit or problem it fixes, e.g. 'Send this to the friend who loses their keys.'",
-    "contrast": "Practical contrast: push back on an assumption, e.g. 'You don't need a smart home for this.'",
+    "novelty": ("Wait, that exists", "A/An <product type> that <its most surprising ability>.", "A desk lamp that floats."),
+    "problem": ("Problem first", "<Everyday problem it solves, as a question>?", "Phone always dying in bed?"),
+    "percent": ("Category + % off", "<Product type>, <N>% off today.", "Noise-canceling headphones, 40% off today."),
+    "gift": ("Gift for a person", "Gift for the <person> who <trait>.", "Gift for the dad who has every gadget."),
+    "send": ("Send this to", "Send this to the friend who <habit or problem>.", "Send this to the friend who loses their keys."),
+    "contrast": ("Practical contrast", "You don't need <common assumption> for this.", "You don't need a smart home for this."),
 }
-REEL_PATTERNS = ["novelty", "problem", "replaces", "percent", "gift", "send", "contrast"]
+REEL_PATTERNS = ["novelty", "problem", "percent", "gift", "send", "contrast"]
 CAROUSEL_THEMES = {
     "countdown": "{n} tech finds nobody's talking about. #3 is weird.",
     "gift_person": "Gifts for the person who has every gadget.",
@@ -36,8 +35,9 @@ CAROUSEL_THEMES = {
 }
 # The plan's first 10 posts, split into the daily Reel and the daily carousel.
 # ("Tech that cuts a subscription" is left out: it needs an honest savings claim per item.)
+# "Replaces 3 things" is left out too: the model would have to guess what a product replaces.
 LAUNCH_REELS = [("novelty", False), ("novelty", False), ("problem", False), ("gift", False),
-                ("replaces", False), ("send", True), ("contrast", True)]
+                ("problem", False), ("send", True), ("contrast", True)]
 LAUNCH_CAROUSELS = ["countdown", "under_radar", "gift_person"]
 EXPLORE = 0.25
 BANNED = re.compile(r"\$|\busd\b|\bdollars?\b|\b(i|i'm|i've|my|we|our|we're)\b|link in bio|follow", re.I)
@@ -64,7 +64,7 @@ def _clean(text: str) -> str:
 
 
 def valid(text: str, title: str, max_words: int) -> bool:
-    if not text or _words(text) > max_words or BANNED.search(text):
+    if not text or _words(text) > max_words or _words(text) < 2 or BANNED.search(text):
         return False
     low = re.sub(r"[^a-z0-9]+", "", text.lower())
     return not any(t and len(t) > 2 and t in low for t in _brand_tokens(title))
@@ -102,13 +102,16 @@ def template_beats(title: str) -> list[str]:
 
 def _ask_model(title: str, pattern: str, pct, http) -> dict:
     from . import illustrate
+    name, form, example = PATTERNS[pattern]
     rules = (f"Write Instagram Reel on-screen text for this Amazon product: \"{title}\""
              + (f" ({pct}% off today)" if pct else "") + ".\n"
-             f"Hook pattern: {PATTERNS[pattern]}\n"
-             f"Rules: hook at most {MAX_HOOK_WORDS} words; name the product TYPE, never the brand or model; "
+             f"Hook pattern \"{name}\". Use exactly this form: {form} Example: \"{example}\"\n"
+             f"Rules: hook is a natural, complete phrase of 3 to {MAX_HOOK_WORDS} words in that form; "
+             "name the product TYPE, never the brand or model; "
              "no prices or dollar amounts; no first person (I, my, we); no 'link in bio' or 'follow'; "
-             "only claims the product title supports. Also write exactly 3 benefit beats of at most "
-             f"{MAX_BEAT_WORDS} words each, taken from features in the title.\n"
+             "only claims the product title supports. Also write exactly 3 benefit beats of 2 to "
+             f"{MAX_BEAT_WORDS} words each, each a short benefit phrase taken from features in the title "
+             "(e.g. 'Charges 3 devices', 'Folds flat', 'Fits a pocket'), not single adjectives.\n"
              'Reply with JSON only: {"hook": "...", "beats": ["...", "...", "..."]}')
     result = illustrate._run(http, TEXT_MODEL, {"messages": [{"role": "user", "content": rules}], "max_tokens": 160})
     raw = result.get("response")
@@ -123,7 +126,7 @@ def write(deal: dict, pattern: str, session=None) -> dict:
     from . import illustrate
     title = deal.get("title", "")
     hook, beats, source = "", [], "template"
-    if illustrate.configured():
+    if illustrate.configured() and pattern != "percent":
         import requests
         try:
             got = _ask_model(title, pattern, deal.get("percent_off"), session or requests.Session())
