@@ -145,7 +145,7 @@ def _bottom_block(img, deal: dict, eyebrow_color=YELLOW, illustrated: bool = Fal
     cta_h = 92 if cta else 0
     foot_y = H - MARGIN - 28
     cta_y = foot_y - 26 - cta_h
-    sub_h = 46 if sub else 0
+    sub_h = 60 if sub else 0
     title_y = cta_y - (40 if cta else 30) - sub_h - line_h * len(lines)
     eyebrow_y = title_y - 58
     cat = deal.get("category") or "Deal"
@@ -157,7 +157,7 @@ def _bottom_block(img, deal: dict, eyebrow_color=YELLOW, illustrated: bool = Fal
         d.text((MARGIN, y), line, font=title_fnt, fill=WHITE)
         y += line_h
     if sub:
-        d.text((MARGIN, y + 2), sub, font=font("Medium", 32), fill=MUTED)
+        d.text((MARGIN, y + 16), sub, font=font("Medium", 32), fill=MUTED)
     if cta:
         _pill(d, (MARGIN, cta_y), cta, font("Bold", 38), WHITE, INK, pad_x=40, pad_y=20)
     foot = ("#ad  ·  Illustration, not the actual product  ·  Check Amazon for price" if illustrated
