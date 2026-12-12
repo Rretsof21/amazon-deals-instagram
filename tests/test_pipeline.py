@@ -79,7 +79,7 @@ class FakeInstagram:
         self.posts = []
         self.reels = []
 
-    def publish_reel(self, path, caption):
+    def publish_reel(self, path, caption, trial=False):
         self.reels.append((path.stat().st_size, caption))
         return f"reel{len(self.reels)}"
 
@@ -578,7 +578,8 @@ def test_deal_numbers_card_caption_site(cfg, state, tmp_path, monkeypatch):
     state["posted"] = []
     ig = FakeInstagram()
     rec = cli.cmd_publish(cfg, state, None, ig, NOW, log=lambda *_: None, force=True)
-    assert "Link in bio, deal #5" in rec["caption"] and rec["caption"].startswith("#ad 35% off: Ninja Air Fryer")
+    assert "Link in bio, deal #5" in rec["caption"] and "\n35% off: Ninja Air Fryer\n" in rec["caption"]
+    assert rec["caption"].startswith("#ad ") and rec.get("hook")  # hook is the first caption line
     page = tmp_path / "index.html"
     build_site(state, NOW, cfg.timezone, page)
     assert "Deal #5" in page.read_text()
@@ -677,11 +678,12 @@ def test_daily_mix_reel_then_carousel_with_stories(cfg, state, tmp_path, monkeyp
     assert len(ig.reels) == 1 and fb.posts == [[1], [2]]
     run(dt(2026, 12, 11, 0, 11, tzinfo=tzu.utc))   # 6 PM: carousel with deals 3-5
     urls, caption = ig.carousels[0]
-    assert len(urls) == 4 and urls[0].endswith("cover-2026-12-10.jpg") and "deals #3, #4, #5" in caption
+    assert len(urls) == 5 and urls[0].endswith("cover-2026-12-10.jpg") and urls[-1].endswith("end-2026-12-10.jpg")
+    assert "deals #3, #5, #4" in caption  # strongest first, second-strongest last
     assert state["queue"] == []
     for h in (1, 2, 3):
         run(dt(2026, 12, 11, h, 11, tzinfo=tzu.utc))
-    assert fb.posts == [[1], [2], [3], [4], [5]] and len(ig.stories) == 5 and state["drip"] == []
+    assert fb.posts == [[1], [2], [3], [5], [4]] and len(ig.stories) == 5 and state["drip"] == []
     run(dt(2026, 12, 11, 5, 11, tzinfo=tzu.utc))   # 11 PM: quiet hours, nothing left anyway
 
 def test_crosspost_messages_and_tags():
@@ -774,8 +776,8 @@ def test_ten_deals_fill_one_carousel(cfg, state, tmp_path, monkeypatch):
               dt(2026, 12, 11, 0, 11, tzinfo=tzu.utc)):
         cli.cmd_publish(real, state, None, ig, t, log=lambda *_: None)
     assert len(ig.posts) == 1 and len(ig.reels) == 1
-    assert len(ig.carousels[0]) == 10  # cover + 9 deals
-    assert state["queue"] == []  # 1 + 1 + 9 = all 11
+    assert len(ig.carousels[0]) == 10  # cover + 8 deals + "save this" end slide
+    assert [d["asin"] for d in state["queue"]] == ["extra"]  # 1 + 1 + 8 = all 10 of today
 
 
 def test_comment_replies():
@@ -981,3 +983,51 @@ def test_youtube_short_upload(tmp_path):
     assert start[2]["uploadType"] == "resumable" and meta["status"]["containsSyntheticMedia"] is True
     assert meta["status"]["selfDeclaredMadeForKids"] is False and calls[2][4] == 100
     assert youtube.from_env() is None or True
+
+
+def test_hooks_patterns_rules_and_plan(monkeypatch):
+    from dealbot import hooks, illustrate, reel, tuning
+    monkeypatch.setattr(illustrate, "configured", lambda: False)
+    title = "WOLFBOX MegaFlow 50 Compressed Air Duster, Cordless with LED Light"
+    assert not hooks.valid("Only $19 today", title, 7)
+    assert not hooks.valid("I use this every day", title, 7)
+    assert not hooks.valid("The WOLFBOX blower everyone wants", title, 7)
+    assert not hooks.valid("A keyboard duster that never runs out of air ever", title, 7)  # too long
+    assert hooks.valid("A keyboard duster that never runs out.", title, 7)
+    hk = hooks.write({"title": title, "percent_off": 24}, "percent")
+    assert hk["source"] == "template" and "24% off" in hk["hook"] and "$" not in hk["hook"]
+    assert hooks.template_beats("Divoom MiniToo Speaker, Pixel Screen with DIY Faces") == ["Pixel Screen", "DIY Faces"]
+    # launch order: simple to bolder, trial reels for the bold ones
+    state = {}
+    seq = [hooks.next_reel_pattern(state) for _ in range(7)]
+    assert [p for p, _ in seq][:3] == ["novelty", "novelty", "problem"] and seq[5] == ("send", True)
+    assert [hooks.next_carousel_theme(state) for _ in range(3)] == ["countdown", "under_radar", "gift_person"]
+    # after the plan, the best-scoring pattern wins (exploration aside)
+    state["tuning"] = {"hook_scores": {p: 0.001 for p in hooks.REEL_PATTERNS} | {"gift": 0.05}}
+    import random
+    picks = [hooks.next_reel_pattern(state, random.Random(i))[0] for i in range(40)]
+    assert picks.count("gift") > 20
+    assert hooks.carousel_hook("countdown", 7).startswith("7 tech finds")
+    # Reel beat sheet: hook first, % badge held back, close with deal number
+    tl = reel.timeline({"title": title, "hook": "Air on tap, no cans.", "beats": ["Cordless", "LED light", "Rechargeable"],
+                        "deal_no": 9})
+    assert tl[0][2] == "Air on tap, no cans." and tl[0][1] == 1.0 and len(tl) == 6
+    assert tl[-1][2] == "Deal #9" and "LINK" in tl[-1][3]
+    assert reel._badge_scale(5.0) == 0 and reel._badge_scale(7.0) == 1.0
+    assert reel._zoom(0, 270) == reel._zoom(269, 270) == 1.0  # loop: last frame matches the first
+
+
+def test_hook_scores_tuning_and_rotating_closers(cfg):
+    from dealbot import tuning
+    from dealbot.captions import build_manual_caption
+    posts = [{"asin": f"a{i}", "media_id": f"m{i}", "posted_at": NOW.isoformat(), "slot": "13:00",
+              "hook_pattern": "gift" if i < 2 else "novelty"} for i in range(4)]
+    state = {"posted": posts}
+    stats = {"m0": {"reach": 1000, "shares": 20, "saved": 10}, "m1": {"reach": 500, "shares": 10, "saved": 5},
+             "m2": {"reach": 1000, "shares": 1, "saved": 1}, "m3": {"reach": 800, "shares": 0, "saved": 2}}
+    notes = tuning.tune(cfg, state, stats, NOW)
+    assert state["tuning"]["hook_scores"]["gift"] > state["tuning"]["hook_scores"]["novelty"]
+    assert any("gift" in n for n in notes)
+    caps = {build_manual_caption({"title": "Pocket projector", "deal_no": n, "hook": "A projector for your pocket."},
+                                 ["#a"], brand={"comment_keyword": "LINK"}).splitlines()[4] for n in range(4)}
+    assert len(caps) == 4  # closing line rotates

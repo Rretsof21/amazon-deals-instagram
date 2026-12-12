@@ -83,6 +83,19 @@ def tune(cfg, state: dict, stats: dict, now: datetime, rng=None) -> list[str]:
             t = _shift(current, -step)
         day = (now.astimezone(tz) + timedelta(days=days[i % 7])).date()
         tun["trials"].append({"slot": slot, "date": day.isoformat(), "time": t})
+    # --- hook patterns (growth plan): score = (shares + saves) per reach, 2+ posts each
+    per = {}
+    for p in posts + [q for q in state.get("posted", []) if not q.get("slot")
+                      and datetime.fromisoformat(q["posted_at"]) >= now - LOOKBACK]:
+        st = stats.get(p.get("media_id")) or {}
+        if p.get("hook_pattern") and st.get("reach"):
+            per.setdefault(p["hook_pattern"], {})[p["media_id"]] = ((st.get("shares") or 0) + (st.get("saved") or 0)) / st["reach"]
+    scores = {k: round(sum(v.values()) / len(v), 4) for k, v in per.items() if len(v) >= 2}
+    if scores:
+        tun["hook_scores"] = scores
+        best = max(scores, key=scores.get)
+        notes.append(f"Best hook pattern so far: {best} ({scores[best] * 1000:.0f} shares + saves per 1,000 reach); "
+                     "it will be used more often.")
     # --- hashtags
     active = list(hashtags(cfg, state))
     pool = [h for h in (cfg.hashtag_pool or []) if h not in active and h not in tun.get("tried", [])]

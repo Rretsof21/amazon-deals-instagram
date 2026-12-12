@@ -209,8 +209,12 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
     picks = [d for d in picks if d["asin"] not in queued]
     use_ai = illustrate.configured()
     number_deals(state, picks)
+    from . import hooks
     for d in picks:
         made = False
+        if d["title"] != manual.DEFAULT_TITLE:
+            hk = hooks.write(d, "novelty")
+            d.update(hook=hk["hook"], beats=hk["beats"], hook_pattern="novelty")
         if use_ai and d["title"] != manual.DEFAULT_TITLE:
             try:
                 photo = illustrate.generate(d["title"], d["category"])
@@ -225,7 +229,7 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
         d["found_at"] = now.isoformat()
     state["queue"].extend(picks)
     if picks and cfg.carousel_slot:
-        manual.make_cover(cfg.carousel_title(now.astimezone(ZoneInfo(cfg.timezone)).date()), _cover_id(cfg, now))
+        _prepare_carousel(cfg, state, now)
     notes = "".join(f"\n- {p}" for p in problems)
     if picks:
         def clock(hhmm: str) -> str:
@@ -256,6 +260,41 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
 
 # ---------------------------------------------------------------- publish
 MAX_SLIDES = 10  # Instagram carousel limit, cover included
+
+
+def _carousel_plan(cfg: Config, state: dict, now: datetime) -> list[dict]:
+    """Today's carousel deals in posting order: strongest first, second-strongest last (growth plan)."""
+    today = now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()
+    done = set(state.get("slots_done", {}).get(today, []))
+    before = [s for s in cfg.post_slots if s < cfg.carousel_slot and s not in done]
+    deals = [d for d in state["queue"] if d.get("source") == "manual"][len(before):][:MAX_SLIDES - 2]
+    if len(deals) >= 3:
+        deals = [deals[0]] + deals[2:] + [deals[1]]
+    return deals
+
+
+def _prepare_carousel(cfg: Config, state: dict, now: datetime) -> None:
+    """Cover (hook over the best item) and end slide for today's carousel, saved with the cards."""
+    from . import design, hooks
+    deals = _carousel_plan(cfg, state, now)
+    if len(deals) < 2:
+        return
+    today = now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()
+    plan = state.get("carousel_today") or {}
+    if plan.get("date") != today:
+        plan = {"date": today, "theme": hooks.next_carousel_theme(state)}
+    plan["hook"] = hooks.carousel_hook(plan["theme"], len(deals))
+    plan["deal_nos"] = [d.get("deal_no") for d in deals]
+    state["carousel_today"] = plan
+    manual.CARDS_DIR.mkdir(parents=True, exist_ok=True)
+    design.render_hook_cover(plan["hook"], manual.load_photo(deals[0])).save(
+        manual.CARDS_DIR / f"{_cover_id(cfg, now)}.jpg", "JPEG", quality=92, optimize=True)
+    design.render_end_slide(plan["deal_nos"], cfg.brand.get("comment_keyword", "LINK")).save(
+        manual.CARDS_DIR / f"{_end_id(cfg, now)}.jpg", "JPEG", quality=92, optimize=True)
+
+
+def _end_id(cfg: Config, now: datetime) -> str:
+    return f"end-{now.astimezone(ZoneInfo(cfg.timezone)).date().isoformat()}"
 
 
 def _cover_id(cfg: Config, now: datetime) -> str:
@@ -360,17 +399,25 @@ def _publish_carousel(cfg: Config, state: dict, ig, slot: str | None, now: datet
     posted_ids = {p["asin"] for p in state["posted"]}
     queued = [d for d in state["queue"] if d.get("source") == "manual" and d["asin"] not in posted_ids
               and now - datetime.fromisoformat(d["found_at"]) < timedelta(hours=cfg.manual_max_age_hours)]
-    # Instagram allows 10 slides: the cover + up to 9 deals. Extras wait for tomorrow.
-    deals = queued[:MAX_SLIDES - 1]
+    # Instagram allows 10 slides: cover + up to 8 deals + the "save this" end slide.
+    deals = queued[:MAX_SLIDES - 2]
+    if len(deals) >= 3:  # strongest first, second-strongest last
+        deals = [deals[0]] + deals[2:] + [deals[1]]
     queued = deals
     if len(deals) < 2:
         return None
     if not all(image_ready(d["image_url"]) for d in deals):
         log("A carousel graphic isn't reachable yet; posting a single deal instead.")
         return None
-    cover = manual.card_url(state.get("repo") or os.environ.get("GITHUB_REPOSITORY", ""), _cover_id(cfg, now))
-    slides = ([cover] if image_ready(cover) else []) + [d["image_url"] for d in deals]
-    title = cfg.carousel_title(today)
+    repo = state.get("repo") or os.environ.get("GITHUB_REPOSITORY", "")
+    plan = state.get("carousel_today") or {}
+    if plan.get("date") != today.isoformat():
+        plan = {}
+    cover = manual.card_url(repo, _cover_id(cfg, now))
+    end = manual.card_url(repo, _end_id(cfg, now))
+    use_end = bool(plan) and plan.get("deal_nos") == [d.get("deal_no") for d in deals] and image_ready(end)
+    slides = ([cover] if image_ready(cover) else []) + [d["image_url"] for d in deals] + ([end] if use_end else [])
+    title = plan.get("hook") or cfg.carousel_title(today)
     tags = _hashtags(cfg, queued[0]["category"], state)
     caption = build_carousel_caption(title, deals, tags, now, cfg.timezone, cfg.brand)
     media_id = ig.publish_carousel(slides, caption)
@@ -379,6 +426,7 @@ def _publish_carousel(cfg: Config, state: dict, ig, slot: str | None, now: datet
     for d in queued:
         state["queue"] = [q for q in state["queue"] if q["asin"] != d["asin"]]
         rec = {**d, "posted_at": now.isoformat(), "media_id": media_id, "media_type": "CAROUSEL", "slot": slot,
+               "hook_pattern": plan.get("theme") or "carousel",
                "slot_time": tuning.slot_time(cfg, state, slot, today) if slot else None,
                "permalink": link, "caption": caption}
         state["posted"].append(rec)
@@ -422,7 +470,8 @@ def cmd_drip(cfg: Config, state: dict, ig, extras, now: datetime, log=print, for
     if ig is not None and cfg.stories and rec.get("source") == "manual":
         try:
             with tempfile.TemporaryDirectory() as tmp:
-                path = reel_mod.make_reel(rec, Path(tmp) / "story.mp4", manual.load_photo(rec))
+                path = reel_mod.make_reel(rec, Path(tmp) / "story.mp4", manual.load_photo(rec),
+                                          cfg.brand.get("comment_keyword", "LINK"))
                 ig.publish_story_video(path)
             log(f"Story posted for deal #{rec.get('deal_no')}")
         except Exception as exc:
@@ -439,10 +488,19 @@ def _record_reel(cfg: Config, state: dict, ig, deal: dict, caption: str, slot: s
                  now: datetime, log) -> dict:
     import tempfile
     from . import reel as reel_mod
+    from . import hooks
+    pattern, trial = hooks.next_reel_pattern(state)
+    hk = hooks.write(deal, pattern)
+    deal.update(hook=hk["hook"], beats=hk["beats"] or deal.get("beats") or [], hook_pattern=pattern,
+                trial=trial)
+    caption = build_manual_caption(deal, _hashtags(cfg, deal["category"], state), now, cfg.timezone, cfg.brand) \
+        if deal.get("source") == "manual" else caption
+    log(f"Reel hook ({pattern}{', trial' if trial else ''}): {hk['hook']}")
     with tempfile.TemporaryDirectory() as tmp:
-        path = reel_mod.make_reel(deal, Path(tmp) / f"{deal['asin']}.mp4", manual.load_photo(deal))
+        path = reel_mod.make_reel(deal, Path(tmp) / f"{deal['asin']}.mp4", manual.load_photo(deal),
+                                  cfg.brand.get("comment_keyword", "LINK"))
         log(f"Rendered Reel ({path.stat().st_size // 1024} KB)")
-        media_id = ig.publish_reel(path, caption)
+        media_id = ig.publish_reel(path, caption, trial=trial)
         yt_id = _youtube_short(cfg, state, deal, path, log)
     rec = _record_post(cfg, state, ig, deal, caption, slot, now, log, media_id=media_id, media_type="REELS")
     if yt_id:
