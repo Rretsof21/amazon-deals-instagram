@@ -1031,3 +1031,30 @@ def test_hook_scores_tuning_and_rotating_closers(cfg):
     caps = {build_manual_caption({"title": "Pocket projector", "deal_no": n, "hook": "A projector for your pocket."},
                                  ["#a"], brand={"comment_keyword": "LINK"}).splitlines()[4] for n in range(4)}
     assert len(caps) == 4  # closing line rotates
+
+
+def test_extra_links_carry_over_to_next_morning(cfg, state, tmp_path, monkeypatch):
+    monkeypatch.setattr(manual, "CARDS_DIR", tmp_path)
+    monkeypatch.setattr(manual.make_card, "__defaults__", (tmp_path,))
+    monkeypatch.setattr(cfg, "deals_per_day", 3)
+    gh = FakeGitHub()
+    cli.cmd_find_manual(cfg, state, gh, NOW, log=lambda *_: None)
+    gh.issues[1]["body"] += "".join(f"\nhttps://amzn.to/X{k} | Thing {k} | {20 + k}\n" for k in range(5))
+    gh.issues[1].update(state="closed", state_reason="completed")
+    cli.cmd_approve(cfg, state, gh, 1, NOW, log=lambda *_: None)
+    assert [d["title"] for d in state["queue"]] == ["Thing 0", "Thing 1", "Thing 2"]
+    assert [d.get("percent_off") for d in state["queue"]] == [20, 21, 22]  # bare numbers count as %
+    assert [d["title"] for d in state["carryover"]] == ["Thing 3", "Thing 4"]
+    assert "2 more deal(s) saved for tomorrow" in gh.comments[-1][1]
+    # today's deals all post; next morning the leftovers go first
+    state["queue"] = []
+    cli.cmd_find_manual(cfg, state, gh, NOW + timedelta(days=1), log=lambda *_: None)
+    assert [d["title"] for d in state["queue"]] == ["Thing 3", "Thing 4"] and state["carryover"] == []
+    assert all(d.get("deal_no") and d.get("image_url") for d in state["queue"])
+    assert "Thing 3" in gh.issues[2]["body"]
+    # new links only fill the room left (3 - 2 = 1); the rest wait again
+    gh.issues[2]["body"] += "\nhttps://amzn.to/Y1 | New A | Home\nhttps://amzn.to/Y2 | New B | Home\n"
+    gh.issues[2].update(state="closed", state_reason="completed")
+    cli.cmd_approve(cfg, state, gh, 2, NOW + timedelta(days=1), log=lambda *_: None)
+    assert [d["title"] for d in state["queue"]] == ["Thing 3", "Thing 4", "New A"]
+    assert [d["title"] for d in state["carryover"]] == ["New B"]

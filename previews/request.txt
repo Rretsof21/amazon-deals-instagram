@@ -1,6 +1,3 @@
-# Edit and push to re-render previews (title | NN% | category). The first line also gets a Reel preview.
-# "redo: ASIN" regenerates the picture and card of a deal already in the queue.
-HOTO PivotDrive Cordless Electric Screwdriver, Off-Axis Design | 30% | Gadgets
-Divoom MiniToo Retro PC-Style Computer Speaker, Pixel Screen with DIY Faces | 16% | Gadgets
-Life360 Tile - Bluetooth Tracker, Keys Finder and Item Locator. Phone Finder. 4-Pack | 50% | Gadgets
-# rerender
+redo: mba2c2672d2
+redo: me9b080db50
+redo: m8be9db4491
