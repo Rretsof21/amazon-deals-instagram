@@ -89,6 +89,7 @@
     "m2be6840762": "2026-12-11T00:16:43.114306+00:00",
     "m44893985e1": "2026-12-10T13:13:20.878408+00:00",
     "m48cb862168": "2026-12-12T00:17:01.202773+00:00",
+    "m5738182cfe": "2026-12-13T16:23:37.207134+00:00",
     "m612628ba58": "2026-12-12T00:17:01.202773+00:00",
     "m67920c3981": "2026-12-09T19:23:46.832639+00:00",
     "m6b1270ccf6": "2026-12-10T13:13:20.878408+00:00",
@@ -101,7 +102,7 @@
     "me117f049e5": "2026-12-12T00:17:01.202773+00:00",
     "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
-  "last_drip": "2026-12-12T18:17:07.863176+00:00",
+  "last_drip": "2026-12-13T16:23:37.207134+00:00",
   "pending": null,
   "posted": [
     {
@@ -377,20 +378,27 @@
       "source": "manual",
       "title": "AI Voice Recorder, Note and Meeting Recorder with Unlimited Transcription, Supports 113 Languages",
       "url": "https://link.amazon/B04O5EACm"
-    }
-  ],
-  "queue": [
+    },
     {
       "asin": "m5738182cfe",
+      "caption": "#ad 62% off: AI Voice Recorder- Transcribe & Summarize, AI Noise\u2026\nLink in bio, deal #18\n62% off as of Dec 13, 2026 10:23 AM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
       "category": "Gadgets",
       "deal_no": 18,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m5738182cfe.jpg",
+      "media_id": "18133760224874811",
+      "media_type": "IMAGE",
       "percent_off": 62,
+      "permalink": "https://www.instagram.com/p/Dg5TLwdjCiG/",
+      "posted_at": "2026-12-13T16:23:37.207134+00:00",
+      "slot": "09:00",
+      "slot_time": "09:00",
       "source": "manual",
       "title": "AI Voice Recorder- Transcribe & Summarize, AI Noise Cancellation Technology, Supports 152 Languages",
       "url": "https://link.amazon/B04mGvbv9"
-    },
+    }
+  ],
+  "queue": [
     {
       "asin": "m8bdd2a58dc",
       "category": "Gadgets",
@@ -505,6 +513,9 @@
       "09:00",
       "13:00",
       "18:00"
+    ],
+    "2026-12-13": [
+      "09:00"
     ]
   }
 }
