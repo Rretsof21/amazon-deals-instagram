@@ -1,4 +1,86 @@
 {
+  "carryover": [
+    {
+      "asin": "m8787f00c3c",
+      "category": "Gadgets",
+      "percent_off": 42,
+      "source": "manual",
+      "title": "SHPAVVER Head Shavers for Bald Men: 5-in-1 IPX7 Waterproof Grooming Kit - 7D Floating",
+      "url": "https://link.amazon/B06sldqYL"
+    },
+    {
+      "asin": "m52a15ba20f",
+      "category": "Gadgets",
+      "percent_off": 23,
+      "source": "manual",
+      "title": "Pink Candle Warmer Lamp with 24h Cycle Timer, Dimmable Wax Melt Warmer",
+      "url": "https://link.amazon/B08TaUIEY"
+    },
+    {
+      "asin": "m377f2c0029",
+      "category": "Gadgets",
+      "percent_off": 50,
+      "source": "manual",
+      "title": "Marshall Acton III Bluetooth Home Speaker - Cream",
+      "url": "https://link.amazon/B07gmV4iJ"
+    },
+    {
+      "asin": "m653812f4ae",
+      "category": "Gadgets",
+      "percent_off": 15,
+      "source": "manual",
+      "title": "ThermoMaven Wireless Meat Thermometer, Stocking Stuffers Gifts for Men",
+      "url": "https://link.amazon/B0jjwRQXc"
+    },
+    {
+      "asin": "m797cbe35d8",
+      "category": "Gadgets",
+      "percent_off": 27,
+      "source": "manual",
+      "title": "JBL Boombox 4 Portable Bluetooth Speaker, Waterproof, Deep Bass - Squad",
+      "url": "https://link.amazon/B07ijHKVM"
+    },
+    {
+      "asin": "mc8692aa000",
+      "category": "Gadgets",
+      "percent_off": 40,
+      "source": "manual",
+      "title": "Life360 Tile Starter Pack - Bluetooth Trackers and Item Finders for Keys, Wallets & More. Both iOS and Android Compatible. Phone Finder. 2-Pack (Black Mate/Slim",
+      "url": "https://link.amazon/B01mdM6HK"
+    },
+    {
+      "asin": "m9fe7491d32",
+      "category": "Gadgets",
+      "percent_off": 25,
+      "source": "manual",
+      "title": "Meta Ray-Ban (Gen 2) Wayfarer Smart AI Glasses, Matte Black, Clear Lenses",
+      "url": "https://link.amazon/B0gxujmZr"
+    },
+    {
+      "asin": "m543269a6ae",
+      "category": "Gadgets",
+      "percent_off": 21,
+      "source": "manual",
+      "title": "Bedsure Heated Blanket Throw, Electric Blanket with Preheat, Cream",
+      "url": "https://link.amazon/B034xiB86"
+    },
+    {
+      "asin": "m080ceb14a0",
+      "category": "Gadgets",
+      "percent_off": 31,
+      "source": "manual",
+      "title": "Ruko 1088 Smart Robot Toy for Kids, Large Programmable Interactive Gift",
+      "url": "https://link.amazon/B07cCDFT3"
+    },
+    {
+      "asin": "m419d514d18",
+      "category": "Gadgets",
+      "percent_off": 40,
+      "source": "manual",
+      "title": "Fanttik Slim V8 APEX Cordless Car Vacuum 4-in-1 Portable Mini Vacuum for Pet Hair, Type-C",
+      "url": "https://link.amazon/B03tN5tIs"
+    }
+  ],
   "deal_counter": 27,
   "drip": [],
   "history": {
@@ -304,6 +386,7 @@
       "deal_no": 18,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m5738182cfe.jpg",
+      "percent_off": 62,
       "source": "manual",
       "title": "AI Voice Recorder- Transcribe & Summarize, AI Noise Cancellation Technology, Supports 152 Languages",
       "url": "https://link.amazon/B04mGvbv9"
@@ -314,6 +397,7 @@
       "deal_no": 19,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m8bdd2a58dc.jpg",
+      "percent_off": 27,
       "source": "manual",
       "title": "RENPHO Smart Scale for Body Weight, FSA Eligible HSA, Rechargeable",
       "url": "https://link.amazon/B0gvCaati"
@@ -324,6 +408,7 @@
       "deal_no": 20,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m73aae8aa37.jpg",
+      "percent_off": 34,
       "source": "manual",
       "title": "ThermoMaven WiFi Wireless Meat Thermometer, Stocking Stuffers Gifts for Men",
       "url": "https://link.amazon/B01iNkwYq"
@@ -334,6 +419,7 @@
       "deal_no": 21,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m82409bb5de.jpg",
+      "percent_off": 50,
       "source": "manual",
       "title": "JBL Tune 730BT (2026): Wireless Over-Ear Headphones Bluetooth\u00ae 6.0 (Black)",
       "url": "https://link.amazon/B0e6ESTlr"
@@ -344,9 +430,10 @@
       "deal_no": 22,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mba2c2672d2.jpg",
+      "percent_off": 50,
       "source": "manual",
-      "title": "50",
-      "url": "https://link.amazon/B0acCEUCmAmazon"
+      "title": "Amazon Echo Time (all-new), Customizable smart clock, Smart alarms, Ambient sounds,",
+      "url": "https://link.amazon/B0acCEUCm"
     },
     {
       "asin": "m915dfdfd6b",
@@ -354,6 +441,7 @@
       "deal_no": 23,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m915dfdfd6b.jpg",
+      "percent_off": 21,
       "source": "manual",
       "title": "Ninja Luxe\u2122 Caf\u00e9 Signature, 3 in 1 Espresso, Coffee, and Cold Brew, ES602",
       "url": "https://link.amazon/B09OQZT8f"
@@ -364,6 +452,7 @@
       "deal_no": 24,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/me9b080db50.jpg",
+      "percent_off": 34,
       "source": "manual",
       "title": "Amazon Echo Show 15, Full HD 15.6\" kitchen hub with built-in Fire TV, Designed for Alexa+",
       "url": "https://link.amazon/B0drVxDTE"
@@ -374,6 +463,7 @@
       "deal_no": 25,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mc689ac832b.jpg",
+      "percent_off": 76,
       "source": "manual",
       "title": "Blink Outdoor 4 \u2013 Wireless smart security camera,1080p HD day and infrared night live view,",
       "url": "https://link.amazon/B00tFuSAQ"
@@ -384,6 +474,7 @@
       "deal_no": 26,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m93bd310ef6.jpg",
+      "percent_off": 16,
       "source": "manual",
       "title": "Bambu Lab A1 mini 3D Printer + LED Lamp Kit, Ready-to-Use for Beginners",
       "url": "https://link.amazon/B0g2vRroe"
@@ -394,6 +485,7 @@
       "deal_no": 27,
       "found_at": "2026-12-13T16:15:18.220646+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m8be9db4491.jpg",
+      "percent_off": 38,
       "source": "manual",
       "title": "Logitech G733 Lightspeed Wireless Gaming Headset - Black",
       "url": "https://link.amazon/B07zrCYYU"

@@ -112,6 +112,7 @@ def cmd_find_manual(cfg: Config, state: dict, gh, now: datetime, log=print) -> N
         except Exception as exc:
             log(f"Could not wrap up issue #{number}: {exc}")
         state["pending"] = None
+    _queue_carryover(cfg, state, gh, now, log)
     local = now.astimezone(ZoneInfo(cfg.timezone))
     title = f"☀️ Deals for {local.strftime('%a %b %-d')}: your morning checklist"
     cutoff = now - timedelta(hours=24)
@@ -198,15 +199,8 @@ def cmd_approve(cfg: Config, state: dict, gh, issue_number: int, now: datetime, 
     log(f"Queued {len(picks)} deals from issue #{issue_number}")
 
 
-def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, now: datetime, log) -> int:
-    """Queue the links pasted in a manual issue (body + trusted comments). Returns how many."""
-    texts = [issue.get("body", "")] + [c["body"] for c in gh.list_comments(issue_number)
-                                       if c.get("author_association") in manual.TRUSTED]
-    partner = os.environ.get("AMAZON_PARTNER_TAG", "").strip() or None
-    picks, problems = manual.parse_manual_lines(
-        texts, [c.name for c in cfg.categories], partner, limit=cfg.deals_per_day)
-    queued = {d["asin"] for d in state["queue"]}
-    picks = [d for d in picks if d["asin"] not in queued]
+def _prepare_manual(state: dict, gh, picks: list[dict], now: datetime, problems: list[str]) -> None:
+    """Number the deals and draw each one's picture and card."""
     use_ai = illustrate.configured()
     number_deals(state, picks)
     for d in picks:
@@ -223,6 +217,40 @@ def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, 
             manual.make_card(d)
         d["image_url"] = manual.card_url(gh.repo, d["asin"])
         d["found_at"] = now.isoformat()
+
+
+def _queue_carryover(cfg: Config, state: dict, gh, now: datetime, log) -> int:
+    """Move deals left over from an earlier day's checklist into today's queue (up to the daily limit)."""
+    waiting = state.get("carryover") or []
+    room = max(0, cfg.deals_per_day - len(state["queue"]))
+    if not waiting or not room:
+        return 0
+    picks, state["carryover"] = waiting[:room], waiting[room:]
+    problems: list[str] = []
+    _prepare_manual(state, gh, picks, now, problems)
+    state["queue"].extend(picks)
+    for p in problems:
+        log(p)
+    log(f"Queued {len(picks)} deal(s) carried over from yesterday")
+    return len(picks)
+
+
+def _queue_manual(cfg: Config, state: dict, gh, issue: dict, issue_number: int, now: datetime, log) -> int:
+    """Queue the links pasted in a manual issue (body + trusted comments). Returns how many."""
+    texts = [issue.get("body", "")] + [c["body"] for c in gh.list_comments(issue_number)
+                                       if c.get("author_association") in manual.TRUSTED]
+    partner = os.environ.get("AMAZON_PARTNER_TAG", "").strip() or None
+    picks, problems = manual.parse_manual_lines(
+        texts, [c.name for c in cfg.categories], partner, limit=None)
+    known = {d["asin"] for d in state["queue"] + state.get("carryover", [])}
+    picks = [d for d in picks if d["asin"] not in known]
+    room = max(0, cfg.deals_per_day - len(state["queue"]))
+    picks, extra = picks[:room], picks[room:]
+    if extra:
+        state.setdefault("carryover", []).extend(extra)
+        problems.append(f"{len(extra)} more deal(s) saved for tomorrow (today holds {cfg.deals_per_day}). "
+                        "They go first in tomorrow's queue, before any links you paste then.")
+    _prepare_manual(state, gh, picks, now, problems)
     state["queue"].extend(picks)
     if picks and cfg.carousel_slot:
         manual.make_cover(cfg.carousel_title(now.astimezone(ZoneInfo(cfg.timezone)).date()), _cover_id(cfg, now))

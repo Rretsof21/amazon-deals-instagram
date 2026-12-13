@@ -114,7 +114,7 @@ def ensure_tag(url: str, partner_tag: str | None) -> str | None:
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
-PCT_RE = re.compile(r"-?\s*(\d{1,3})\s*%\s*(?:off)?", re.I)
+PCT_RE = re.compile(r"-?\s*(\d{1,3})\s*(?:%\s*(?:off)?)?", re.I)  # "35%", "35% off" or a bare "35"
 URL_RE = re.compile(r"https?://[^\s|<>()\[\]`\"']+")
 FILLER_RE = re.compile(r"^(check out|found this|look at|i found|shop|see|deal)\b.*\b(amazon|deal|this)\W*$", re.I)
 
@@ -145,7 +145,7 @@ def _usable_context(line: str) -> bool:
 
 
 def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str | None,
-                       limit: int) -> tuple[list[dict], list[str]]:
+                       limit: int | None) -> tuple[list[dict], list[str]]:
     """Accepts any of these, one deal per link:
          https://link.amazon/xxx | Product name | Category
          https://link.amazon/xxx
@@ -209,7 +209,7 @@ def parse_manual_lines(texts: list[str], categories: list[str], partner_tag: str
             if pct:
                 deal["percent_off"] = pct
             deals.append(deal)
-    if len(deals) > limit:
+    if limit is not None and len(deals) > limit:
         problems.append(f"Only the first {limit} deals were queued.")
         deals = deals[:limit]
     return deals, problems
