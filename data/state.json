@@ -1,5 +1,5 @@
 {
-  "deal_counter": 17,
+  "deal_counter": 27,
   "drip": [],
   "history": {
     "m02e74193c1": "2026-12-11T15:16:47.808984+00:00",
@@ -20,12 +20,7 @@
     "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
   "last_drip": "2026-12-12T18:17:07.863176+00:00",
-  "pending": {
-    "created_at": "2026-12-13T13:17:52.512300+00:00",
-    "deals": [],
-    "issue_number": 14,
-    "manual": true
-  },
+  "pending": null,
   "posted": [
     {
       "asin": "m67920c3981",
@@ -302,7 +297,108 @@
       "url": "https://link.amazon/B04O5EACm"
     }
   ],
-  "queue": [],
+  "queue": [
+    {
+      "asin": "m5738182cfe",
+      "category": "Gadgets",
+      "deal_no": 18,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m5738182cfe.jpg",
+      "source": "manual",
+      "title": "AI Voice Recorder- Transcribe & Summarize, AI Noise Cancellation Technology, Supports 152 Languages",
+      "url": "https://link.amazon/B04mGvbv9"
+    },
+    {
+      "asin": "m8bdd2a58dc",
+      "category": "Gadgets",
+      "deal_no": 19,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m8bdd2a58dc.jpg",
+      "source": "manual",
+      "title": "RENPHO Smart Scale for Body Weight, FSA Eligible HSA, Rechargeable",
+      "url": "https://link.amazon/B0gvCaati"
+    },
+    {
+      "asin": "m73aae8aa37",
+      "category": "Gadgets",
+      "deal_no": 20,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m73aae8aa37.jpg",
+      "source": "manual",
+      "title": "ThermoMaven WiFi Wireless Meat Thermometer, Stocking Stuffers Gifts for Men",
+      "url": "https://link.amazon/B01iNkwYq"
+    },
+    {
+      "asin": "m82409bb5de",
+      "category": "Gadgets",
+      "deal_no": 21,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m82409bb5de.jpg",
+      "source": "manual",
+      "title": "JBL Tune 730BT (2026): Wireless Over-Ear Headphones Bluetooth\u00ae 6.0 (Black)",
+      "url": "https://link.amazon/B0e6ESTlr"
+    },
+    {
+      "asin": "mba2c2672d2",
+      "category": "Gadgets",
+      "deal_no": 22,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mba2c2672d2.jpg",
+      "source": "manual",
+      "title": "50",
+      "url": "https://link.amazon/B0acCEUCmAmazon"
+    },
+    {
+      "asin": "m915dfdfd6b",
+      "category": "Gadgets",
+      "deal_no": 23,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m915dfdfd6b.jpg",
+      "source": "manual",
+      "title": "Ninja Luxe\u2122 Caf\u00e9 Signature, 3 in 1 Espresso, Coffee, and Cold Brew, ES602",
+      "url": "https://link.amazon/B09OQZT8f"
+    },
+    {
+      "asin": "me9b080db50",
+      "category": "Gadgets",
+      "deal_no": 24,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/me9b080db50.jpg",
+      "source": "manual",
+      "title": "Amazon Echo Show 15, Full HD 15.6\" kitchen hub with built-in Fire TV, Designed for Alexa+",
+      "url": "https://link.amazon/B0drVxDTE"
+    },
+    {
+      "asin": "mc689ac832b",
+      "category": "Gadgets",
+      "deal_no": 25,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mc689ac832b.jpg",
+      "source": "manual",
+      "title": "Blink Outdoor 4 \u2013 Wireless smart security camera,1080p HD day and infrared night live view,",
+      "url": "https://link.amazon/B00tFuSAQ"
+    },
+    {
+      "asin": "m93bd310ef6",
+      "category": "Gadgets",
+      "deal_no": 26,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m93bd310ef6.jpg",
+      "source": "manual",
+      "title": "Bambu Lab A1 mini 3D Printer + LED Lamp Kit, Ready-to-Use for Beginners",
+      "url": "https://link.amazon/B0g2vRroe"
+    },
+    {
+      "asin": "m8be9db4491",
+      "category": "Gadgets",
+      "deal_no": 27,
+      "found_at": "2026-12-13T16:15:18.220646+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m8be9db4491.jpg",
+      "source": "manual",
+      "title": "Logitech G733 Lightspeed Wireless Gaming Headset - Black",
+      "url": "https://link.amazon/B07zrCYYU"
+    }
+  ],
   "replied_comments": [],
   "slots_done": {
     "2026-12-09": [
