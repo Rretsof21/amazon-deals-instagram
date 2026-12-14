@@ -1,87 +1,6 @@
 {
-  "carryover": [
-    {
-      "asin": "m8787f00c3c",
-      "category": "Gadgets",
-      "percent_off": 42,
-      "source": "manual",
-      "title": "SHPAVVER Head Shavers for Bald Men: 5-in-1 IPX7 Waterproof Grooming Kit - 7D Floating",
-      "url": "https://link.amazon/B06sldqYL"
-    },
-    {
-      "asin": "m52a15ba20f",
-      "category": "Gadgets",
-      "percent_off": 23,
-      "source": "manual",
-      "title": "Pink Candle Warmer Lamp with 24h Cycle Timer, Dimmable Wax Melt Warmer",
-      "url": "https://link.amazon/B08TaUIEY"
-    },
-    {
-      "asin": "m377f2c0029",
-      "category": "Gadgets",
-      "percent_off": 50,
-      "source": "manual",
-      "title": "Marshall Acton III Bluetooth Home Speaker - Cream",
-      "url": "https://link.amazon/B07gmV4iJ"
-    },
-    {
-      "asin": "m653812f4ae",
-      "category": "Gadgets",
-      "percent_off": 15,
-      "source": "manual",
-      "title": "ThermoMaven Wireless Meat Thermometer, Stocking Stuffers Gifts for Men",
-      "url": "https://link.amazon/B0jjwRQXc"
-    },
-    {
-      "asin": "m797cbe35d8",
-      "category": "Gadgets",
-      "percent_off": 27,
-      "source": "manual",
-      "title": "JBL Boombox 4 Portable Bluetooth Speaker, Waterproof, Deep Bass - Squad",
-      "url": "https://link.amazon/B07ijHKVM"
-    },
-    {
-      "asin": "mc8692aa000",
-      "category": "Gadgets",
-      "percent_off": 40,
-      "source": "manual",
-      "title": "Life360 Tile Starter Pack - Bluetooth Trackers and Item Finders for Keys, Wallets & More. Both iOS and Android Compatible. Phone Finder. 2-Pack (Black Mate/Slim",
-      "url": "https://link.amazon/B01mdM6HK"
-    },
-    {
-      "asin": "m9fe7491d32",
-      "category": "Gadgets",
-      "percent_off": 25,
-      "source": "manual",
-      "title": "Meta Ray-Ban (Gen 2) Wayfarer Smart AI Glasses, Matte Black, Clear Lenses",
-      "url": "https://link.amazon/B0gxujmZr"
-    },
-    {
-      "asin": "m543269a6ae",
-      "category": "Gadgets",
-      "percent_off": 21,
-      "source": "manual",
-      "title": "Bedsure Heated Blanket Throw, Electric Blanket with Preheat, Cream",
-      "url": "https://link.amazon/B034xiB86"
-    },
-    {
-      "asin": "m080ceb14a0",
-      "category": "Gadgets",
-      "percent_off": 31,
-      "source": "manual",
-      "title": "Ruko 1088 Smart Robot Toy for Kids, Large Programmable Interactive Gift",
-      "url": "https://link.amazon/B07cCDFT3"
-    },
-    {
-      "asin": "m419d514d18",
-      "category": "Gadgets",
-      "percent_off": 40,
-      "source": "manual",
-      "title": "Fanttik Slim V8 APEX Cordless Car Vacuum 4-in-1 Portable Mini Vacuum for Pet Hair, Type-C",
-      "url": "https://link.amazon/B03tN5tIs"
-    }
-  ],
-  "deal_counter": 27,
+  "carryover": [],
+  "deal_counter": 37,
   "drip": [
     {
       "asin": "me9b080db50",
@@ -185,7 +104,12 @@
     "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
   "last_drip": "2026-12-14T03:16:49.111809+00:00",
-  "pending": null,
+  "pending": {
+    "created_at": "2026-12-14T13:17:57.367313+00:00",
+    "deals": [],
+    "issue_number": 15,
+    "manual": true
+  },
   "posted": [
     {
       "asin": "m67920c3981",
@@ -642,7 +566,118 @@
       "url": "https://link.amazon/B07zrCYYU"
     }
   ],
-  "queue": [],
+  "queue": [
+    {
+      "asin": "m8787f00c3c",
+      "category": "Gadgets",
+      "deal_no": 28,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m8787f00c3c.jpg",
+      "percent_off": 42,
+      "source": "manual",
+      "title": "SHPAVVER Head Shavers for Bald Men: 5-in-1 IPX7 Waterproof Grooming Kit - 7D Floating",
+      "url": "https://link.amazon/B06sldqYL"
+    },
+    {
+      "asin": "m52a15ba20f",
+      "category": "Gadgets",
+      "deal_no": 29,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m52a15ba20f.jpg",
+      "percent_off": 23,
+      "source": "manual",
+      "title": "Pink Candle Warmer Lamp with 24h Cycle Timer, Dimmable Wax Melt Warmer",
+      "url": "https://link.amazon/B08TaUIEY"
+    },
+    {
+      "asin": "m377f2c0029",
+      "category": "Gadgets",
+      "deal_no": 30,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m377f2c0029.jpg",
+      "percent_off": 50,
+      "source": "manual",
+      "title": "Marshall Acton III Bluetooth Home Speaker - Cream",
+      "url": "https://link.amazon/B07gmV4iJ"
+    },
+    {
+      "asin": "m653812f4ae",
+      "category": "Gadgets",
+      "deal_no": 31,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m653812f4ae.jpg",
+      "percent_off": 15,
+      "source": "manual",
+      "title": "ThermoMaven Wireless Meat Thermometer, Stocking Stuffers Gifts for Men",
+      "url": "https://link.amazon/B0jjwRQXc"
+    },
+    {
+      "asin": "m797cbe35d8",
+      "category": "Gadgets",
+      "deal_no": 32,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m797cbe35d8.jpg",
+      "percent_off": 27,
+      "source": "manual",
+      "title": "JBL Boombox 4 Portable Bluetooth Speaker, Waterproof, Deep Bass - Squad",
+      "url": "https://link.amazon/B07ijHKVM"
+    },
+    {
+      "asin": "mc8692aa000",
+      "category": "Gadgets",
+      "deal_no": 33,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/mc8692aa000.jpg",
+      "percent_off": 40,
+      "source": "manual",
+      "title": "Life360 Tile Starter Pack - Bluetooth Trackers and Item Finders for Keys, Wallets & More. Both iOS and Android Compatible. Phone Finder. 2-Pack (Black Mate/Slim",
+      "url": "https://link.amazon/B01mdM6HK"
+    },
+    {
+      "asin": "m9fe7491d32",
+      "category": "Gadgets",
+      "deal_no": 34,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m9fe7491d32.jpg",
+      "percent_off": 25,
+      "source": "manual",
+      "title": "Meta Ray-Ban (Gen 2) Wayfarer Smart AI Glasses, Matte Black, Clear Lenses",
+      "url": "https://link.amazon/B0gxujmZr"
+    },
+    {
+      "asin": "m543269a6ae",
+      "category": "Gadgets",
+      "deal_no": 35,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m543269a6ae.jpg",
+      "percent_off": 21,
+      "source": "manual",
+      "title": "Bedsure Heated Blanket Throw, Electric Blanket with Preheat, Cream",
+      "url": "https://link.amazon/B034xiB86"
+    },
+    {
+      "asin": "m080ceb14a0",
+      "category": "Gadgets",
+      "deal_no": 36,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m080ceb14a0.jpg",
+      "percent_off": 31,
+      "source": "manual",
+      "title": "Ruko 1088 Smart Robot Toy for Kids, Large Programmable Interactive Gift",
+      "url": "https://link.amazon/B07cCDFT3"
+    },
+    {
+      "asin": "m419d514d18",
+      "category": "Gadgets",
+      "deal_no": 37,
+      "found_at": "2026-12-14T13:17:57.367313+00:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m419d514d18.jpg",
+      "percent_off": 40,
+      "source": "manual",
+      "title": "Fanttik Slim V8 APEX Cordless Car Vacuum 4-in-1 Portable Mini Vacuum for Pet Hair, Type-C",
+      "url": "https://link.amazon/B03tN5tIs"
+    }
+  ],
   "replied_comments": [],
   "slots_done": {
     "2026-12-09": [
