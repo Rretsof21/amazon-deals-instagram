@@ -1,26 +1,7 @@
 {
   "carryover": [],
   "deal_counter": 37,
-  "drip": [
-    {
-      "asin": "m52a15ba20f",
-      "caption": "#ad 23% off: Pink candle\nLink in bio, deal #29\n23% off as of Dec 14, 2026 1:16 PM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
-      "category": "Gadgets",
-      "deal_no": 29,
-      "found_at": "2026-12-14T13:17:57.367313+00:00",
-      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m52a15ba20f.jpg",
-      "media_id": "18039507491857450",
-      "media_type": "REELS",
-      "percent_off": 23,
-      "permalink": "https://www.instagram.com/reel/Dg8L1CstH8u/",
-      "posted_at": "2026-12-14T19:16:56.140342+00:00",
-      "slot": "13:00",
-      "slot_time": "13:00",
-      "source": "manual",
-      "title": "Pink Candle Warmer Lamp with 24h Cycle Timer, Dimmable Wax Melt Warmer",
-      "url": "https://link.amazon/B08TaUIEY"
-    }
-  ],
+  "drip": [],
   "history": {
     "m02e74193c1": "2026-12-11T15:16:47.808984+00:00",
     "m0e5dc03fb5": "2026-12-12T00:17:01.202773+00:00",
@@ -51,7 +32,7 @@
     "me9b080db50": "2026-12-14T00:17:00.455507+00:00",
     "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
-  "last_drip": "2026-12-14T19:16:56.140342+00:00",
+  "last_drip": "2026-12-14T20:17:00.089254+00:00",
   "pending": {
     "created_at": "2026-12-14T13:17:57.367313+00:00",
     "deals": [],
