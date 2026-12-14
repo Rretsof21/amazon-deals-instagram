@@ -3,22 +3,22 @@
   "deal_counter": 37,
   "drip": [
     {
-      "asin": "m8787f00c3c",
-      "caption": "#ad 42% off: SHPAVVER Head Shavers for Bald Men: 5-in-1 IPX7 Waterproof\u2026\nLink in bio, deal #28\n42% off as of Dec 14, 2026 9:16 AM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
+      "asin": "m52a15ba20f",
+      "caption": "#ad 23% off: Pink candle\nLink in bio, deal #29\n23% off as of Dec 14, 2026 1:16 PM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
       "category": "Gadgets",
-      "deal_no": 28,
+      "deal_no": 29,
       "found_at": "2026-12-14T13:17:57.367313+00:00",
-      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m8787f00c3c.jpg",
-      "media_id": "18121102916594087",
-      "media_type": "IMAGE",
-      "percent_off": 42,
-      "permalink": "https://www.instagram.com/p/Dg7wVggFG0e/",
-      "posted_at": "2026-12-14T15:16:50.723753+00:00",
-      "slot": "09:00",
-      "slot_time": "09:00",
+      "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m52a15ba20f.jpg",
+      "media_id": "18039507491857450",
+      "media_type": "REELS",
+      "percent_off": 23,
+      "permalink": "https://www.instagram.com/reel/Dg8L1CstH8u/",
+      "posted_at": "2026-12-14T19:16:56.140342+00:00",
+      "slot": "13:00",
+      "slot_time": "13:00",
       "source": "manual",
-      "title": "SHPAVVER Head Shavers for Bald Men: 5-in-1 IPX7 Waterproof Grooming Kit - 7D Floating",
-      "url": "https://link.amazon/B06sldqYL"
+      "title": "Pink Candle Warmer Lamp with 24h Cycle Timer, Dimmable Wax Melt Warmer",
+      "url": "https://link.amazon/B08TaUIEY"
     }
   ],
   "history": {
@@ -27,6 +27,7 @@
     "m2be6840762": "2026-12-11T00:16:43.114306+00:00",
     "m44893985e1": "2026-12-10T13:13:20.878408+00:00",
     "m48cb862168": "2026-12-12T00:17:01.202773+00:00",
+    "m52a15ba20f": "2026-12-14T19:16:56.140342+00:00",
     "m5738182cfe": "2026-12-13T16:23:37.207134+00:00",
     "m612628ba58": "2026-12-12T00:17:01.202773+00:00",
     "m67920c3981": "2026-12-09T19:23:46.832639+00:00",
@@ -50,7 +51,7 @@
     "me9b080db50": "2026-12-14T00:17:00.455507+00:00",
     "mfea7207364": "2026-12-10T19:21:23.832352+00:00"
   },
-  "last_drip": "2026-12-14T18:16:56.948630+00:00",
+  "last_drip": "2026-12-14T19:16:56.140342+00:00",
   "pending": {
     "created_at": "2026-12-14T13:17:57.367313+00:00",
     "deals": [],
@@ -529,20 +530,27 @@
       "source": "manual",
       "title": "SHPAVVER Head Shavers for Bald Men: 5-in-1 IPX7 Waterproof Grooming Kit - 7D Floating",
       "url": "https://link.amazon/B06sldqYL"
-    }
-  ],
-  "queue": [
+    },
     {
       "asin": "m52a15ba20f",
+      "caption": "#ad 23% off: Pink candle\nLink in bio, deal #29\n23% off as of Dec 14, 2026 1:16 PM CST. Deals can end anytime.\nWould you use this? Comment LINK and I'll send you the link.\nAs an Amazon Associate I earn from qualifying purchases.\n\n#gadgets #coolgadgets #techfinds #uniquegadgets #amazonfinds",
       "category": "Gadgets",
       "deal_no": 29,
       "found_at": "2026-12-14T13:17:57.367313+00:00",
       "image_url": "https://raw.githubusercontent.com/Rretsof21/amazon-deals-instagram/main/docs/cards/m52a15ba20f.jpg",
+      "media_id": "18039507491857450",
+      "media_type": "REELS",
       "percent_off": 23,
+      "permalink": "https://www.instagram.com/reel/Dg8L1CstH8u/",
+      "posted_at": "2026-12-14T19:16:56.140342+00:00",
+      "slot": "13:00",
+      "slot_time": "13:00",
       "source": "manual",
       "title": "Pink Candle Warmer Lamp with 24h Cycle Timer, Dimmable Wax Melt Warmer",
       "url": "https://link.amazon/B08TaUIEY"
-    },
+    }
+  ],
+  "queue": [
     {
       "asin": "m377f2c0029",
       "category": "Gadgets",
@@ -653,7 +661,8 @@
       "18:00"
     ],
     "2026-12-14": [
-      "09:00"
+      "09:00",
+      "13:00"
     ]
   }
 }
