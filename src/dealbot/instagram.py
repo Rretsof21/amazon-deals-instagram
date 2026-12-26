@@ -55,9 +55,21 @@ class Instagram:
             time.sleep(self.poll_seconds)
         raise InstagramError(f"{label} container {container} not ready after waiting")
 
-    def publish_reel(self, video_path, caption: str) -> str:
-        """Uploads the MP4 directly (resumable upload), so no public video URL is needed."""
-        container = self._upload_video(video_path, media_type="REELS", caption=caption, share_to_feed="true")
+    def publish_reel(self, video_path, caption: str, trial: bool = False) -> str:
+        """Uploads the MP4 directly (resumable upload), so no public video URL is needed.
+
+        trial=True makes it a Trial Reel: shown to non-followers first and moved to the main feed
+        automatically if it performs well. Falls back to a normal Reel if the account can't use trials.
+        """
+        container = None
+        if trial:
+            try:
+                container = self._upload_video(video_path, media_type="REELS", caption=caption,
+                                               trial_params='{"graduation_strategy":"SS_PERFORMANCE"}')
+            except InstagramError:
+                container = None
+        if container is None:
+            container = self._upload_video(video_path, media_type="REELS", caption=caption, share_to_feed="true")
         self._wait(container, tries=60, label="Reel")  # video processing can take a few minutes
         return self._call("POST", f"{self.ig_user_id}/media_publish", creation_id=container)["id"]
 
