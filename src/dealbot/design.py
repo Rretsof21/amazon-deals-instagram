@@ -120,15 +120,33 @@ def _pill(d, xy, text, fnt, fill, color, pad_x=34, pad_y=18):
     return h
 
 
-def _bottom_block(img, deal: dict, eyebrow_color=YELLOW, illustrated: bool = False):
+def _short_name(title: str, limit: int = 46) -> str:
+    title = " ".join(title.split())
+    if len(title) <= limit:
+        return title
+    return title[:limit].rsplit(" ", 1)[0].rstrip(",;:-–") + "…"
+
+
+def _bottom_block(img, deal: dict, eyebrow_color=YELLOW, illustrated: bool = False,
+                  main: str | None = None, cta: str | None = "Shop now  ·  link in bio", sub: str | None = None):
+    """Eyebrow, headline, optional small product-name line, CTA pill and the #ad footer.
+
+    With a hook (growth plan), the headline is the hook and the product name moves to the small line.
+    """
     from PIL import ImageDraw
     d = ImageDraw.Draw(img)
-    title_fnt, lines, size = _fit_title(d, deal["title"], W - 2 * MARGIN)
+    hook = deal.get("hook")
+    if main is None:
+        main = hook or deal["title"]
+    if sub is None and hook:
+        sub = _short_name(deal["title"])
+    title_fnt, lines, size = _fit_title(d, main, W - 2 * MARGIN)
     line_h = int(size * 1.18)
-    cta_h = 92
+    cta_h = 92 if cta else 0
     foot_y = H - MARGIN - 28
     cta_y = foot_y - 26 - cta_h
-    title_y = cta_y - 40 - line_h * len(lines)
+    sub_h = 60 if sub else 0
+    title_y = cta_y - (40 if cta else 30) - sub_h - line_h * len(lines)
     eyebrow_y = title_y - 58
     cat = deal.get("category") or "Deal"
     head = f"DEAL #{deal['deal_no']}" if deal.get("deal_no") else "TODAY'S DEAL"
@@ -138,7 +156,10 @@ def _bottom_block(img, deal: dict, eyebrow_color=YELLOW, illustrated: bool = Fal
     for line in lines:
         d.text((MARGIN, y), line, font=title_fnt, fill=WHITE)
         y += line_h
-    _pill(d, (MARGIN, cta_y), "Shop now  ·  link in bio", font("Bold", 38), WHITE, INK, pad_x=40, pad_y=20)
+    if sub:
+        d.text((MARGIN, y + 16), sub, font=font("Medium", 32), fill=MUTED)
+    if cta:
+        _pill(d, (MARGIN, cta_y), cta, font("Bold", 38), WHITE, INK, pad_x=40, pad_y=20)
     foot = ("#ad  ·  Illustration, not the actual product  ·  Check Amazon for price" if illustrated
             else "#ad  ·  Prices change often, check Amazon for today's price")
     d.text((MARGIN, foot_y), foot,
@@ -192,6 +213,64 @@ def render_cover(title: str, subtitle: str = "Swipe for today's finds  »", foot
         y += line_h
     _pill(d, (MARGIN, y + 40), subtitle, font("Bold", 40), WHITE, INK, pad_x=40, pad_y=20)
     d.text((MARGIN, H - MARGIN - 28), footer, font=font("Medium", 26), fill=WHITE)
+    return img.convert("RGB")
+
+
+def render_hook_cover(hook: str, photo=None, swipe: str = "Swipe  »"):
+    """Carousel slide 1 (growth plan): the hook over the day's best-looking item."""
+    from PIL import Image, ImageDraw, ImageOps
+    if photo is None:
+        return render_cover(hook, subtitle=swipe)
+    img = ImageOps.fit(photo.convert("RGB"), (W, H), method=Image.LANCZOS, centering=(0.5, 0.3)).convert("RGBA")
+    _vertical_shade(img, start=0.32, max_alpha=240)
+    d = ImageDraw.Draw(img)
+    big = font("ExtraBold", 92)
+    lines = _wrap(d, hook, big, W - 2 * MARGIN)
+    while len(lines) > 4 and big.size > 60:
+        big = font("ExtraBold", big.size - 8)
+        lines = _wrap(d, hook, big, W - 2 * MARGIN)
+    lines = lines[:4]
+    line_h = int(big.size * 1.12)
+    foot_y = H - MARGIN - 28
+    pill_y = foot_y - 26 - 96
+    y = pill_y - 44 - line_h * len(lines)
+    _spaced(d, (MARGIN, y - 62), "CLICKSNAGSAVE PICKS", font("SemiBold", 30), YELLOW)
+    for line in lines:
+        d.text((MARGIN, y), line, font=big, fill=WHITE)
+        y += line_h
+    _pill(d, (MARGIN, pill_y), swipe, font("Bold", 40), WHITE, INK, pad_x=40, pad_y=20)
+    d.text((MARGIN, foot_y), "#ad  ·  Illustration, not the actual product  ·  Links in bio",
+           font=font("Medium", 24), fill=MUTED)
+    return img.convert("RGB")
+
+
+def render_end_slide(deal_nos: list[int], keyword: str = "LINK"):
+    """Last carousel slide: a practical reason to save, plus the deal numbers."""
+    from PIL import ImageDraw
+    img = _gradient((17, 153, 142), (56, 239, 125))
+    _overlay(img, lambda o: (o.ellipse([W - 520, -200, W + 200, 520], fill=(255, 255, 255, 45)),
+                             o.ellipse([-260, 760, 380, 1400], fill=(255, 255, 255, 30))))
+    d = ImageDraw.Draw(img)
+    big = font("ExtraBold", 104)
+    lines = _wrap(d, "Save this for gift shopping.", big, W - 2 * MARGIN)
+    line_h = int(big.size * 1.12)
+    nums_preview = "  ".join(f"#{n}" for n in deal_nos if n)
+    num_lines = len(_wrap(d, f"Deals {nums_preview}", font("Bold", 52), W - 2 * MARGIN)[:3]) if nums_preview else 0
+    block = 70 + line_h * len(lines) + (30 + 66 * num_lines) + 40 + 96
+    y = (H - block) // 2 + 40
+    _spaced(d, (MARGIN, y - 70), "BEFORE YOU GO", font("SemiBold", 32), WHITE)
+    for line in lines:
+        d.text((MARGIN, y), line, font=big, fill=WHITE)
+        y += line_h
+    nums = "  ".join(f"#{n}" for n in deal_nos if n)
+    if nums:
+        y += 30
+        for line in _wrap(d, f"Deals {nums}", font("Bold", 52), W - 2 * MARGIN)[:3]:
+            d.text((MARGIN, y), line, font=font("Bold", 52), fill=WHITE)
+            y += 66
+    _pill(d, (MARGIN, y + 40), f"Links in bio  ·  or comment {keyword}", font("Bold", 40), WHITE, INK, pad_x=40, pad_y=20)
+    d.text((MARGIN, H - MARGIN - 28), "#ad  ·  As an Amazon Associate we earn from qualifying purchases",
+           font=font("Medium", 24), fill=WHITE)
     return img.convert("RGB")
 
 
